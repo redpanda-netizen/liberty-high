@@ -1,0 +1,22 @@
+// Scuffles with other students. Run: npm test
+import { Sim, addStudents } from '../src/sim.js';
+import { SPAWN, SPOTS } from '../src/layout.js';
+import { BRAWL } from '../src/brawl.js';
+let failed = 0; const ok = (c, m) => { if (!c) failed++; console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); };
+const rng = s => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const DT = 1 / 30, { x: X, z: Z, away: AWAY } = SPOTS.test, log = [], s = new Sim({ spawn: SPAWN.full, rand: rng(5), on: (n, d) => log.push([n, d]) }), has = n => log.some(e => e[0] === n); s.reinforce = false; s.known = { 1: true, 2: true, 3: true };
+const fresh = () => { if (s.chase) s.endChase(); s.people = []; s.offence = null; s.health = s.maxHealth; s.combo = s.comboFor = 0; s.wins = 0; s.cool = { 1: 0, 2: 0, 3: 0 }; s.clickIn = 0; s.canFight = true; s.slowFor = 0; Object.assign(s.player, { stunned: 0, safe: 0, dash: null }); s.player.warp(X, Z, 0, Math.PI); log.length = 0; };
+const kid = (dz, o = {}) => s.add({ name: 'Kid', student: true, mode: 'roam', wait: 99, x: X, z: Z + dz, f: 0, yaw: 0, brave: true, ...o }), step = (n, ...k) => { for (let i = 0; i < n; i++) { const p = s.player, q = s.people.find(a => a.student && a.mode === 'fight'); if (q) p.yaw = Math.atan2(p.pos.x - q.pos.x, p.pos.z - q.pos.z); s.step(DT, { keys: {}, pressed: new Set(i ? [] : k) }); } };
+fresh(); let k = kid(1.2); k.wait = 99; step(1, 'Click'); ok(k.mode === 'fight' && k.hp < k.full && !s.chase, 'punching a brave student starts a fight, not a chase');
+fresh(); k = kid(1.2, { brave: false }); k.wait = 99; const z0 = k.pos.z; step(1, 'Click'); step(90); ok(k.mode !== 'fight' && k.dist(s.player) > 5, 'a timid one runs for it');
+fresh(); k = kid(1.2); k.hp = k.full = 200; step(12, 'Click'); step(12, 'Click'); step(6, 'Click'); ok(k.fall === 'fly' || k.fall === 'slam' || k.fall === 'flat', 'three quick hits send them flying');
+fresh(); k = kid(1.2); step(1, 'Click'); let h = s.health; for (let i = 0; i < 300 && s.health === h; i++) step(1); ok(s.health < h && h - s.health <= BRAWL.hit, 'left alone, they hit back');
+fresh(); k = kid(1.2); step(1, 'Click'); for (let i = 0; i < 200 && !(k.wind > 0); i++) step(1); h = s.health; s.player.warp(X, Z - 4, 0, Math.PI); step(30); ok(s.health >= h && k.fall === 'stumble' || !k.wind, 'step back from the swing and it misses');
+let wins = 0; for (let n = 0; n < 12; n++) { fresh(); k = kid(1.6); let t = 0; for (; t < 900 && !s.wins && s.health > 0 && !has('lost'); t++) step(1, ...(t % 13 === 0 ? ['Click'] : [])); if (s.wins) wins++; } ok(wins >= 9, `steady punching wins ${wins} fights in 12`);
+fresh(); k = kid(1.2); step(1, 'Click'); for (let i = 0; i < 6000 && !has('lost'); i++) { s.hurtFor = 5; step(1); } ok(has('lost') && s.health > 0 && k.mode === 'roam' && k.gloat > 0, 'standing there loses the fight; they gloat and you get up again');
+fresh(); k = kid(1.2); step(1, 'Click'); step(20); s.player.safe = 0; step(1, 'Digit2'); ok(k.fall === 'fly' && !s.chase, 'the hit-stick works on somebody fighting you'); step(120); ok(k.hp <= k.full, 'and they land');
+fresh(); k = kid(1.2); k.hp = 3; step(1, 'Click'); step(20); h = k.hp; s.clickIn = 0; for (let i = 0; i < 200 && k.stun > 0; i++) step(1); s.player.warp(k.pos.x, k.pos.z - 1.2, 0, Math.PI); k.stop(); k.wait = 9; s.clickIn = 0; step(1, 'Click'); ok(has('won') && k.mode !== 'fight' && k.hp === h, 'once beaten they will not fight again, and you cannot keep hitting them');
+fresh(); k = kid(1.2); const T = s.add({ type: 'average', name: 'T', staff: true, mode: 'stand', x: X, z: Z + 6, f: 0, yaw: 0 }); for (let i = 0; i < 90 && !s.chase; i++) step(1, ...(i % 13 ? [] : ['Click'])); ok(s.chase && T.mode === 'chase', 'fight in front of a teacher and the chase is on');
+fresh(); k = kid(1.2); [3, 4, 5].forEach(d => { const q = kid(d); q.wait = 0.1; }); step(1, 'Click'); step(80); ok(s.people.filter(q => q.mode === 'watch').length === 3, 'others gather round to watch'); s.player.warp(AWAY.x, AWAY.z, 0, 0); for (let i = 0; i < 150; i++) step(1); ok(!s.people.some(q => q.mode === 'fight' || q.mode === 'watch'), 'walk away and it breaks up');
+fresh(); s.canFight = false; k = kid(1.2); step(1, 'Click'); ok(k.mode === 'roam' && k.hp === k.full, 'not on Monday');
+console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed'); process.exit(failed ? 1 : 0);
