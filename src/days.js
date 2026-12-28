@@ -21,7 +21,7 @@ const HUNT = {
       { who: 'Arjun', text: 'OK. My cousin bought a phone off some guy. It was HER phone. The one Dr. Cat confiscated last year.' }, { who: 'You', text: 'Dr. Cat is selling them?' },
       { who: 'Arjun', text: 'Something is in the janitor closet. Nell at the coffee shop has a key. Work a shift and ask nicely.' },
       { who: 'Arjun', text: 'And you can fight back now. Left click. I have been practising on my pillow.' }], next: 'shift' },
-    shift: { goal: 'Work a shift at the coffee shop', hint: `${WORDS.coffee}. Then ask Nell about the key`, target: () => PLACES.nell, wait: d => !d.coffeeOpen() && 'Nell needs help in Study Hall and after Block 3' },
+    shift: { goal: 'Work a shift at the coffee shop', hint: `${WORDS.coffee}. Then ask Nell about the key`, target: () => PLACES.nell, wait: d => !d.shifts && !d.coffeeOpen() && 'Nell needs help in Study Hall and after Block 3' },
     search: { goal: 'Search the janitor closet', hint: WORDS.closet, target: () => SPOTS.toCrate, item: { kind: 'crate', name: 'the crate of phones', ...SPOTS.crate, y: 0 } },
     boss: { type: 'janitor', at: SPOTS.janitor, level: 2, why: 'You tracked mud in the closet', shout: 'Who is in MY CLOSET?' },
     start(d) { d.lock('janitor', 'Locked. Nell at the coffee shop has a key'); d.lock('records', 'Locked. Staff records'); d.sim.text('Arjun', `${WORDS.meet}. now. big news`); },
@@ -96,7 +96,7 @@ export class SchoolDay extends Campus {
     if (next?.block && !this.done[next.block] && (this.step === 'done' || this.waiting)) return next.block;
     return null;
   }
-  get plan() { return this.hunt[this.step]; }
+  get plan() { const h = this.hunt[this.step]; return this.step === 'shift' && this.shifts ? { ...h, goal: 'Ask Nell for the closet key', hint: `You already worked your shift. ${WORDS.coffee}` } : h; }
   get waiting() { return this.plan?.wait?.(this) || null; }
   get onClass() { return this.lesson && !(this.track && this.step !== 'done' && !this.waiting); }
   get goal() {
@@ -128,10 +128,11 @@ export class SchoolDay extends Campus {
     if (this.step !== 'meet') return super.talkArjun();
     this.sim.say(this.hunt.meet.talk, () => this.go(this.hunt.meet.next), this.arjun);
   }
-  shiftDone() {
-    if (this.step !== 'shift') return false;
-    this.sim.say([{ who: 'You', text: 'Hey, can I borrow the janitor closet key? For... mop reasons.' }, { who: 'Nell', text: 'Take it. That closet has been humming all year and nobody will tell me why.' }], () => { this.unlock('janitor'); this.go('search'); }, this.nell);
-    return true;
+  // Nell lends you the key after a shift, whether you worked it before or after Arjun told you why
+  talkNell() { if (this.step === 'shift' && this.shifts) this.askKey(); else super.talkNell(); }
+  shiftDone(g) { if (this.step === 'shift') this.askKey(); else super.shiftDone(g); }
+  askKey() {
+    this.sim.say([{ who: 'You', text: 'Hey, can I borrow the janitor closet key? For... mop reasons.' }, { who: 'Nell', text: 'Take it. That closet has been humming all year and nobody will tell me why.' }], () => { this.unlock('janitor'); this.go('search'); this.sim.emit('use', 'key'); this.sim.emit('toast', 'You got the janitor closet key', 4); }, this.nell);
   }
   goods() { return [...(this.hunt.goods?.(this) || []), ...super.goods()]; }
   talkTeacher(name, who) {

@@ -61,6 +61,15 @@ function items() {
   { const s = make(13), m = new FreeRoam(s, 0, SPAWN.full); const t = s.staff[0]; s.player.warp(X, Z, 0, Math.PI); t.warp(X, Z + 4, 0); t.knock('trip', 9); s.step(DT, press('KeyF')); run(s, 0.4); s.player.pitch = -0.25; s.step(DT, press('Click')); ok(/grout/.test(s.photos[0]?.caption), `candid photo: "${s.photos[0]?.caption}"`);
     m.showPhotos(m.yoder); while (s.dialog) s.advance(); ok(!s.photos.length, 'Mr. Yoder takes it for his collection');
     ok(m.contacts.join() === 'Arjun,Mo' && !m.notes.length && !m.bet && !s.spots.some(q => q.q) && !m.goods().some(g => /divider/.test(g.name)), 'side quests are switched off: no Zoe, Beto, contests or dividers'); }
+  { // Nell: a shift counts whenever you work it, she always says something after it, and she does not start over as if nothing happened
+    const day = () => { const s = make(31), m = new SchoolDay(s, { day: 2, hero: 'girl', fitness: 0, schedule: {} }); s.minutes = 600; m.done = { 1: true, 2: true, 3: true }; m.i = 2; m.coffeeOpen = () => true; return [s, m]; };
+    const talk = (s, pick = 0) => { let said = ''; while (s.dialog) { const l = s.dialog.lines[s.dialog.i]; said += l.text + ' '; s.advance(l.choices ? pick : undefined); } return said; };
+    const shift = (s, m, good = true) => { m.talkNell(); talk(s); for (let t = 0; s.game && t < 200; t += DT) { const k = good && s.game.good(); s.step(DT, k ? press(k) : idle); } return talk(s); };
+    const shut = m => !!m.door('janitor').locked;
+    { const [s, m] = day(); m.go('shift'); const after = shift(s, m); ok(!shut(m) && m.step === 'search' && /closet/.test(after), 'Nell hands over the key after a shift'); m.talkNell(); const again = talk(s, 1); ok(!/^Want a shift/.test(again) && m.step === 'search', `and knows you already worked: "${again.trim()}"`); }
+    { const [s, m] = day(); const after = shift(s, m); ok(after && shut(m) && m.step === 'meet', 'a shift before meeting Arjun: she thanks you'); m.talkArjun(); talk(s); ok(!/Work a shift/.test(m.goal) && !m.waiting, `and it still counts: "${m.goal}"`); m.talkNell(); talk(s); ok(!s.game && !shut(m) && m.step === 'search', 'so she gives you the key without a second one'); }
+    { const [s, m] = day(); ok(shift(s, m, false), 'a bad shift gets an answer too'); m.talkArjun(); talk(s); m.talkNell(); talk(s); ok(!shut(m), 'and still earns the key'); }
+  }
   for (const [name, c] of [...Object.entries(CLASSES), ['Coffee shop', { make: s => new Coffee(s) }]]) {
     const play = good => { const s = make(20); let g = null; s.play(c.make(s, name), q => { g = q; }); let t = 0; for (; t < 200 && !g; t += DT) { const k = good && s.game.good(); s.step(DT, k ? press(k) : idle); } return [g, t]; };
     const [a, t] = play(true), [b] = play(false); ok(a?.score === 1 && b && b.score === 0, `${name}: can be aced in ${t.toFixed(0)} s, and ignored${b?.failed ? ' (thrown out)' : ''}`);

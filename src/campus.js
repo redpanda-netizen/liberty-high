@@ -37,6 +37,7 @@ export class Campus {
   contacts = SIDE_QUESTS ? ['Arjun', 'Mo', 'Zoe', 'Beto'] : ['Arjun', 'Mo'];
   constructor(sim, save) {
     this.sim = sim; sim.story = this; this.schedule = save?.schedule && Object.keys(save.schedule).length ? Object.fromEntries(Object.entries(save.schedule).map(([k, v]) => [k, RENAMED[v] || v])) : { 1: 'English', 2: 'Art', 3: 'Science' };
+    this.shifts = 0; // worked for Nell today
     this.favours = 1; // things Mo will lend you today
     sim.known = { 1: true, 2: true, 3: true }; sim.cap = 5; this.hits = 0;
   }
@@ -68,8 +69,14 @@ export class Campus {
   talkArjun() { this.sim.say([{ who: 'Arjun', text: this.sim.nav.pick(['I am not here. I am in Biology. If anyone asks.', 'If you hide in a trash bin, check for a kid first. Trust me.', 'Karen yells, more teachers come. Take Karen out first.']) }], null, this.arjun); }
   talkNell() {
     if (!this.coffeeOpen()) return this.sim.say([{ who: 'Nell', text: 'We hire students in Study Hall and after Block 3. Come back then.' }], null, this.nell);
-    this.sim.say([{ who: 'Nell', text: 'Want a shift? Read the order, press the right keys, do not make eye contact.', choices: ['Work a shift', 'Not now'], pick: (_, i) => { this.wantShift = i === 0; } }],
-      () => { if (this.wantShift) this.sim.play(new Coffee(this.sim), g => { if (this.shiftDone?.(g) || g.score < 0.6) return; this.sim.bag.drink++; this.sim.emit('use', 'drink'); this.sim.emit('toast', 'Nell hands you an energy drink. For the road', 4); }); }, this.nell);
+    const again = this.shifts > 0; let work = false;
+    this.sim.say([{ who: 'Nell', text: again ? 'You already did your shift today, and I owe you one. Another? Only if you want to.' : 'Want a shift? Read the order, press the right keys, do not make eye contact.', choices: [again ? 'Another shift' : 'Work a shift', 'Not now'], pick: (_, i) => { work = i === 0; } }],
+      () => { if (work) this.sim.play(new Coffee(this.sim), g => { this.shifts++; this.shiftDone(g); }); }, this.nell);
+  }
+  // After a shift she always has something to say
+  shiftDone(g) {
+    const s = this.sim, good = g.score >= 0.6;
+    s.say([{ who: 'Nell', text: good ? 'Good work. Take an energy drink for the road.' : 'Well. Nobody was scalded. Thanks for trying.' }], () => { if (good) { s.bag.drink++; s.emit('use', 'drink'); s.emit('toast', 'You got an energy drink'); } }, this.nell);
   }
   coffeeOpen() { return true; }
   talkDoris() {
