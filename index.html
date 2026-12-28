@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Liberty High</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/style.css">
@@ -13,7 +13,7 @@
 
 <div id="hud" hidden>
   <div id="viewfinder" hidden><b></b><u></u><i hidden></i><p></p><small></small></div>
-  <div id="task"><b id="goal"></b><span id="hint"></span><span id="notes"></span></div>
+  <div id="task" data-key="KeyT"><b id="goal"></b><span id="hint"></span><span id="notes"></span></div>
   <div id="stats"><div id="stars"></div><span id="clock"></span><small id="period"></small><small id="place"></small></div>
   <div id="blind"></div><div id="hurt"></div>
   <div id="notice" hidden><span></span><div class="bar"><i></i></div></div>
@@ -27,11 +27,21 @@
   <div id="health"><span>Health</span><div class="bar"><i></i></div></div>
   <div id="belt"></div>
   <div id="moves"></div>
-  <div id="struggle" hidden><b>Break free!</b><p>Mash <u>Space</u></p><div class="bar"><i></i></div><span id="odds"></span><s></s></div>
+  <div id="struggle" data-key="Space" hidden><b>Break free!</b><p></p><div class="bar"><i></i></div><span id="odds"></span><s></s></div>
   <div id="lesson" hidden><b></b><h2></h2><p></p></div>
   <div id="phone" hidden><h3>Messages</h3><div></div><footer></footer></div>
   <div id="dialog" hidden><b></b><p></p><div></div></div>
 </div>
+
+<div id="touch" hidden>
+  <div class="stick"><i></i></div>
+  <div class="top"><button data-key="KeyF">Camera</button><button data-key="KeyP">Phone</button><button data-key="KeyM">Map</button><button data-key="Escape">Pause</button></div>
+  <div class="acts"></div>
+  <div class="zoom"><button data-key="Minus">-</button><button data-key="Equal">+</button></div>
+  <button class="sneak" data-key="KeyC">Crouch</button>
+  <button class="hit" data-key="Click">Hit</button>
+</div>
+<div id="turn"><b>Turn your phone sideways</b></div>
 
 <div id="game" class="screen" hidden><div class="panel">
   <header><b></b><span></span></header>
@@ -42,7 +52,7 @@
   <div class="meter time"><div class="bar"><i></i></div></div>
 </div></div>
 <div id="map" class="screen" hidden><canvas id="plan"></canvas></div>
-<div id="intro" class="screen" hidden><canvas width="240" height="135"></canvas><p></p><small>Space to continue, Esc to skip</small></div>
+<div id="intro" class="screen" hidden><canvas width="240" height="135"></canvas><p></p><small></small></div>
 <div id="select" hidden>
   <h2>Who are you?</h2>
   <div><button data-hero="boy">Boy</button><button data-hero="girl">Girl</button></div>

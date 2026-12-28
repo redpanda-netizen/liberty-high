@@ -12,6 +12,7 @@ import { drawPlan } from './plan.js';
 import { PANELS, ENDING } from './intro.js';
 import { SPAWN, FRAMES, MAPS, MAP, MAP_KEY, SCHOOL, CLASSIC, CAMERA, WORDS, roomAt } from './layout.js';
 import { inZone } from './world.js';
+import { createTouch, inTouch, buttonFor } from './touch.js';
 import * as audio from './audio.js';
 
 const $ = id => document.getElementById(id), one = (id, q) => $(id).querySelector(q);
@@ -20,6 +21,20 @@ const keys = {}, pressed = new Set();
 let mode = 'title'; // title, select, intro, play, menu (paused or a day card)
 let sim, scene, models = new Map(), items = new Map(), heroes = [], restart = null, mapOpen = false, saving = true; // mapOpen: the map or the album is up, and the school waits
 document.title = SCHOOL;
+
+// ---- Touchscreen ----
+let shown = {}; // what the HUD last wrote: it only changes the page when something is different
+const touch = createTouch({
+  keys, look: (dx, dy) => look(dx, dy), playing: () => mode === 'play' && !touch.sideways, changed: relabel,
+  press(code) { if (!opens(code) && !mapOpen) pressed.add(code); },
+});
+const say = s => touch.on && s ? inTouch(s) : s;
+function relabel(on) { // also runs once at the start
+  shown = {}; if (on) unlock();
+  one('struggle', 'p').innerHTML = on ? 'Tap the screen, <u>fast</u>' : 'Mash <u>Space</u>';
+  one('intro', 'small').textContent = on ? 'Tap to continue' : 'Space to continue, Esc to skip';
+  one('album', 'button').textContent = on ? 'Close' : 'Close (G)';
+}
 
 // ---- Saves ----
 const SAVE = 'liberty-save';
@@ -38,7 +53,7 @@ function showAlbum(on) {
   if (on) $('map').hidden = true;
   mapOpen = on; $('album').hidden = !on; if (!on) return;
   one('album', 'header').innerHTML = `<h2>Photo album</h2><span>${Object.keys(album).length} of ${MOMENTS.length} moments. Show Mr. Yoder: he gives things for 4, 8, 14 and all ${MOMENTS.length}</span>`;
-  one('album', 'div').innerHTML = MOMENTS.map(m => { const p = album[m.id]; return p ? `<figure><img src="${esc(p.img)}" alt=""><b>${m.name}</b><small>${esc(p.caption)}</small><s>${stars(p.stars)}</s></figure>` : `<figure class="missing"><i>?</i><b>???</b><small>${m.hint}</small></figure>`; }).join('');
+  one('album', 'div').innerHTML = MOMENTS.map(m => { const p = album[m.id]; return p ? `<figure><img src="${esc(p.img)}" alt=""><b>${m.name}</b><small>${esc(p.caption)}</small><s>${stars(p.stars)}</s></figure>` : `<figure class="missing"><i>?</i><b>???</b><small>${say(m.hint)}</small></figure>`; }).join('');
   one('album', 'div').scrollTop = 0;
 }
 
@@ -63,7 +78,7 @@ function begin(opts, story) {
   story(sim);
   scene = view.load(sim.world); dress();
   for (const k in keys) keys[k] = false;
-  pressed.clear(); shown = {}; toast(''); $('shout').textContent = ''; $('slats').hidden = true; audio.music(null);
+  touch.drop(); pressed.clear(); shown = {}; toast(''); $('shout').textContent = ''; $('slats').hidden = true; audio.music(null);
 }
 // Start whichever day the save is up to. keep: false for "Pick a day", which leaves your real save alone
 function startDay(save, keep = true) {
@@ -84,11 +99,13 @@ function roam(phase, save) {
 function play() {
   mode = 'play'; show(); lock();
 }
-const lock = () => canvas.requestPointerLock()?.catch?.(() => { if (mode === 'play') toast('Click to look around'); });
+const lock = () => touch.on ? fillScreen() : canvas.requestPointerLock?.()?.catch?.(() => { if (mode === 'play') toast('Click to look around'); });
+// Phones and tablets: hide the browser's bars and stay sideways, where the browser allows it
+const fillScreen = () => { if (touch.small && !document.fullscreenElement) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); };
 const unlock = () => { if (document.pointerLockElement) document.exitPointerLock(); };
 function show() {
   if (mode !== 'play') hide('game', true); // a class is redrawn when play resumes
-  $('hud').hidden = mode !== 'play'; $('menu').hidden = !['title', 'menu'].includes(mode);
+  $('hud').hidden = mode !== 'play'; hide('touch', mode !== 'play' || !touch.on); $('menu').hidden = !['title', 'menu'].includes(mode);
   $('select').hidden = mode !== 'select'; $('intro').hidden = mode !== 'intro';
 }
 function menu(title, text, buttons) {
@@ -138,7 +155,7 @@ function nextPanel() {
   one('intro', 'p').textContent = reel[panel].text;
 }
 function pause() {
-  mode = 'menu'; showMap(false); showAlbum(false); unlock(); audio.music(null);
+  mode = 'menu'; showMap(false); showAlbum(false); unlock(); audio.music(null); touch.drop();
   for (const k in keys) keys[k] = false;
   menu('Paused', sim.story.goal, [
     ['Resume', () => { play(); if (sim.chase) audio.music('chase'); }],
@@ -153,7 +170,7 @@ function card(name, text, buttons) { mode = 'menu'; unlock(); showMap(false); sh
 
 // ---- Things the game tells us about ----
 let toastFor = 0, shoutFor = 0;
-function toast(text, time = 3) { $('toast').textContent = text; toastFor = time; }
+function toast(text, time = 3) { $('toast').textContent = say(text); toastFor = time; }
 const EVENTS = {
   toast: (t, secs) => toast(t, secs),
   punch: who => { swing = 1; audio.play(who ? 'thump' : 'punch'); },
@@ -211,22 +228,30 @@ const snapshot = day => ({ day, hero: sim.hero, fitness: sim.player.fitness, gea
 function event(name, data, more) { if (mode === 'title' || mode === 'select') return; EVENTS[name]?.(data, more); }
 
 // ---- Input ----
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play') pause(); });
-document.addEventListener('mousemove', e => { if (document.pointerLockElement && mode === 'play' && !mapOpen && !sim.dialog && !sim.lesson && !sim.game && sim.player.stunned <= 0) { const k = Math.min(1, cam.fov / 74); sim.player.look(e.movementX * k, e.movementY * k); } }); // steadier when zoomed in
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && mode === 'play' && !touch.on) pause(); });
+const look = (dx, dy) => { if (mode === 'play' && !mapOpen && !sim.dialog && !sim.lesson && !sim.game && sim.player.stunned <= 0) { const k = Math.min(1, cam.fov / 74); sim.player.look(dx * k, dy * k); } }; // steadier when zoomed in
+document.addEventListener('mousemove', e => { if (document.pointerLockElement) look(e.movementX, e.movementY); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && touch.on && mode === 'play') pause(); }); // switched to another app
 addEventListener('wheel', e => { if (mode === 'play' && !mapOpen && sim.phone.camera && e.deltaY) zoom(sim, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: true });
 addEventListener('mousedown', e => { if (mode === 'play' && !mapOpen && e.button === 0 && document.pointerLockElement) pressed.add('Click'); });
 // Browsers can refuse the mouse right after Esc, so a click grabs it again
-canvas.onclick = () => { if (mode === 'play' && !document.pointerLockElement) lock(); };
+canvas.onclick = () => { if (!touch.on && mode === 'play' && !document.pointerLockElement) lock(); };
 $('intro').onclick = nextPanel;
+$('map').onpointerdown = () => { if (touch.on) showMap(false); };
 one('album', 'button').onclick = () => { showAlbum(false); if (mode === 'play') lock(); };
+// Keys that open something, rather than play. True if this was one
+function opens(code) {
+  if (code === 'Escape') pause();
+  else if (code === 'KeyM' && !sim.game) showMap($('map').hidden);
+  else if (code === 'KeyG' && !sim.game) showAlbum($('album').hidden);
+  else return false;
+  return true;
+}
 addEventListener('keydown', e => {
   if (mode === 'intro') { if (e.repeat) return; if (e.code === 'Escape') { panel = reel.length; nextPanel(); } else if (['Space', 'Enter'].includes(e.code)) { e.preventDefault(); nextPanel(); } return; }
   if (mode !== 'play') { if (!$('album').hidden && ['Escape', 'KeyG'].includes(e.code)) showAlbum(false); return; }
   if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
-  if (e.code === 'Escape') return pause();
-  if (e.repeat) return;
-  if (e.code === 'KeyM' && !sim.game) return showMap($('map').hidden);
-  if (e.code === 'KeyG' && !sim.game) return showAlbum($('album').hidden);
+  if (e.repeat && e.code !== 'Escape' || opens(e.code)) return;
   if (mapOpen && ['ArrowDown', 'ArrowUp', 'KeyS', 'KeyW'].includes(e.code)) one('album', 'div').scrollBy({ top: ['ArrowDown', 'KeyS'].includes(e.code) ? 220 : -220, behavior: 'smooth' });
   keys[e.code] = true; pressed.add(e.code);
 });
@@ -234,8 +259,6 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 function showMap(on) { if (on) $('album').hidden = true; mapOpen = on; $('map').hidden = !on; if (on) drawPlan($('plan'), sim.world, sim.player, sim.story.target); }
 
-// ---- HUD ----
-let shown = {}; // only touch the page when something changed
 const put = (id, value, apply) => { if (shown[id] !== value) { shown[id] = value; apply(value); } };
 const text = (id, v) => put(id, v, x => { $(id).textContent = x; });
 const hide = (id, v) => put(id + '?', v, x => { $(id).hidden = x; });
@@ -244,25 +267,36 @@ const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&g
 
 let swing = 0, flash = 0;
 const PADS = ['', '#e04848', '#3a8ad8', '#e8b820', '#3aa858'];
+const LETTERS = `<div class="letters">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map(r => `<div>${[...r].map(c => `<b data-key="Key${c}">${c}</b>`).join('')}</div>`).join('')}</div>`; // for typing on a touchscreen
 function gameScreen(g) {
   hide('game', !g); if (!g) return;
   const v = g.view(), q = s => $('game').querySelector(s);
   put('gt', g.title, x => { q('header b').textContent = x; }); put('gp', v.progress, x => { q('header span').textContent = x; });
   put('gs', g.say, x => { q('p').textContent = x; });
+  put('gspace', !!v.bar, x => { if (x) q('.panel').dataset.key = 'Space'; else delete q('.panel').dataset.key; });
   put('gf', g.pause > 0 ? g.flash : null, x => { q('.panel').className = `panel ${x === true ? 'right' : x === false ? 'wrong' : ''}`; });
-  put('gk', v.keys || '', x => { q('small').textContent = x; });
+  put('gk', say(v.keys || ''), x => { q('small').textContent = x; });
   q('.temper').hidden = v.temper === null || v.temper === undefined; q('.temper i').style.width = `${Math.min(1, v.temper || 0) * 100}%`;
   q('.time').hidden = v.time === undefined; q('.time i').style.width = `${Math.max(0, v.time || 0) * 100}%`;
-  const html = v.options ? `<div class="options">${v.options.map((o, i) => `<div><u>${i + 1}</u>${esc(o)}</div>`).join('')}</div>`
+  const html = v.options ? `<div class="options">${v.options.map((o, i) => `<div data-key="Digit${i + 1}"><u>${i + 1}</u>${esc(o)}</div>`).join('')}</div>`
     : v.bar ? `<div class="needle"><i style="left:${v.bar.a * 100}%;width:${v.bar.w * 100}%"></i><b style="left:${v.bar.x * 100}%"></b></div>`
-    : v.pads ? `<div class="pads">${v.pads.map(p => `<div class="${p.on || (g.tapFor > 0 && g.tap === p.n) ? 'on' : ''}" style="background:${PADS[p.n]}">${p.n}</div>`).join('')}</div>`
-    : v.word ? `<div class="word"><s>${v.word[0]}</s>${v.word[1]}</div>` : '';
+    : v.pads ? `<div class="pads">${v.pads.map(p => `<div data-key="Digit${p.n}" class="${p.on || (g.tapFor > 0 && g.tap === p.n) ? 'on' : ''}" style="background:${PADS[p.n]}">${p.n}</div>`).join('')}</div>`
+    : v.word ? `<div class="word"><s>${v.word[0]}</s>${v.word[1]}</div>${touch.on ? LETTERS : ''}` : '';
   put('gh', html, x => { q('.play').innerHTML = x; });
 }
+// The buttons a touchscreen needs right now
+function buttons(f, does) {
+  put('acts', [f.item && `<button data-key="KeyQ">Pick up ${esc(f.item.name)}</button>`, f.talk && `<button data-key="Space">Talk to ${esc(f.talk.name)}</button>`, f.sleeper && '<button data-key="Click">Quiet knockout</button>', does && `<button data-key="KeyE">${esc(does)}</button>`].filter(Boolean).join(''), v => { one('touch', '.acts').innerHTML = v; });
+  const camera = sim.phone.camera;
+  put('hit', camera ? 'Take photo' : sim.canFight ? sim.bag.carrot > 0 ? 'Throw' : 'Hit' : '', v => { const b = one('touch', '.hit'); b.hidden = !v; b.textContent = v; });
+  put('zoom', camera, v => { one('touch', '.zoom').hidden = !v; });
+  put('sneak', !!keys.KeyC, v => { one('touch', '.sneak').classList.toggle('on', v); });
+  put('busy', sim.game || sim.dialog || sim.lesson ? 'busy' : sim.struggle ? 'busy held' : sim.phone.open ? 'reading' : '', v => { $('touch').className = v; });
+}
 function hud(dt) {
-  gameScreen(sim.game);
+  gameScreen(sim.game); hide('touch', !touch.on);
   const p = sim.player, c = sim.chase, st = sim.story, f = sim.focus;
-  text('goal', st.goal); text('hint', st.hint);
+  text('goal', st.goal); text('hint', say(st.hint));
   const h = Math.floor(sim.minutes / 60), m = Math.floor(sim.minutes % 60);
   text('clock', `${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`);
   const r = roomAt(p.floor, p.pos.x, p.pos.z), z = sim.world.hides.find(q => q.type === 'zone' && p.y < 0.1 && inZone(q, p.pos.x, p.pos.z));
@@ -273,29 +307,31 @@ function hud(dt) {
   put('why', sim.broken?.why || 'They lost interest', v => { one('notice', 'span').textContent = v; });
   hide('lose', !c || !!sim.lesson); if (c) { fill('lose', c.unseen / ESCAPE_TIME); put('unseen', c.exposed ? 'They know where you are!' : c.unseen > 0 ? `Out of sight: ${Math.ceil(ESCAPE_TIME - c.unseen)}` : 'They can see you', v => { one('lose', 'span').textContent = v; }); }
 
-  text('prompt', [f.item && `Q to pick up ${f.item.name}`, f.talk && `Space to talk to ${f.talk.name}`, f.sleeper && 'Left click for a quiet knockout', !f.item && !f.talk && !f.sleeper && f.use?.text].filter(Boolean).join('   '));
+  const only = !f.item && !f.talk && !f.sleeper && f.use?.text, does = touch.on && buttonFor(only);
+  text('prompt', touch.on ? (!does && only) || '' : [f.item && `Q to pick up ${f.item.name}`, f.talk && `Space to talk to ${f.talk.name}`, f.sleeper && 'Left click for a quiet knockout', only].filter(Boolean).join('   '));
+  if (touch.on) buttons(f, does);
   if (toastFor > 0 && (toastFor -= dt) <= 0) $('toast').textContent = '';
   if (shoutFor > 0 && (shoutFor -= dt) <= 0) $('shout').textContent = '';
 
-  put('moves', [1, 2, 3].filter(n => sim.known[n]).join(''), v => { $('moves').innerHTML = [...v].map(n => `<div><i></i><span><b>${n}</b>${MOVES[n].name}</span></div>`).join(''); });
+  put('moves', [1, 2, 3].filter(n => sim.known[n]).join(''), v => { $('moves').innerHTML = [...v].map(n => `<div data-key="Digit${n}"><i></i><span><b>${n}</b>${MOVES[n].name}</span></div>`).join(''); });
   [1, 2, 3].filter(n => sim.known[n]).forEach((n, i) => { $('moves').children[i].firstElementChild.style.height = `${sim.cool[n] / MOVES[n].cooldown * 100}%`; });
   put('now', sim.focusFor > 0, v => { $('moves').className = v ? 'now' : ''; });
   const g = sim.struggle; hide('struggle', !g);
   if (g) { fill('struggle', g.odds); text('odds', `${Math.round(g.odds * 100)}% chance`); one('struggle', 's').style.width = `${Math.max(0, g.left / GRIP.time) * 100}%`; put('mash', g.presses, () => { const k = one('struggle', 'u'); k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); }); }
-  text('notes', (st.notes || []).join('\n')); text('period', st.period?.name || '');
+  text('notes', say((st.notes || []).join('\n'))); text('period', st.period?.name || '');
   fill('health', sim.health / sim.maxHealth); put('low', sim.health < 35, v => { $('health').className = v ? 'low' : ''; });
-  put('belt', [sim.bag.carrot && `<div><b>${sim.bag.carrot}</b>Carrots</div>`, ...Object.entries(ITEMS).map(([id, i]) => sim.bag[id] > 0 && `<div class="${id === 'disguise' && sim.disguised ? 'on' : ''}"><b>${i.key}</b>${i.name}${sim.bag[id] > 1 ? ` x${sim.bag[id]}` : ''}</div>`)].filter(Boolean).join(''), v => { $('belt').innerHTML = v; });
+  put('belt', [sim.bag.carrot && `<div data-key="Click"><b>${sim.bag.carrot}</b>Carrots</div>`, ...Object.entries(ITEMS).map(([id, i]) => sim.bag[id] > 0 && `<div data-key="Digit${i.key}" class="${id === 'disguise' && sim.disguised ? 'on' : ''}"><b>${i.key}</b>${i.name}${sim.bag[id] > 1 ? ` x${sim.bag[id]}` : ''}</div>`)].filter(Boolean).join(''), v => { $('belt').innerHTML = v; });
   flash = flash > 0 ? Math.max(0, flash - dt * 2.5) : Math.min(0, flash + dt * 5);
   put('flash', flash.toFixed(2), () => { $('hurt').style.opacity = Math.abs(flash) * 0.8; $('hurt').style.background = flash < 0 ? '#fff' : ''; });
   put('blind', Math.min(1, p.blind / 1.5).toFixed(2), v => { $('blind').style.opacity = v * 0.94; });
   viewfinder();
   const l = sim.lesson; hide('lesson', !l); hide('shout', !!l); hide('toast', !!l); hide('cross', !!l);
-  put('lesson', l, v => { if (v) { one('lesson', 'b').textContent = v.n; one('lesson', 'h2').textContent = v.name; one('lesson', 'p').textContent = v.text; } });
+  put('lesson', l, v => { if (v) { one('lesson', 'b').textContent = v.n; one('lesson', 'h2').textContent = v.name; one('lesson', 'p').textContent = say(v.text); $('lesson').dataset.key = `Digit${v.n}`; } });
   hide('phone', !sim.phone.open);
   put('msgs', sim.phone.messages.length, () => { one('phone', 'div').innerHTML = sim.phone.messages.slice(-3).map(q => `<p><small>${esc(q.from)}</small>${esc(q.text)}</p>`).join(''); });
-  put('calls', `${!!c}${sim.photos.length}`, () => { const n = found(sim); one('phone', 'footer').innerHTML = `${st.contacts && !c ? st.contacts.map((n, i) => `<em><u>${i + 1}</u>${n}</em>`).join('') : ''}<br><em><u>F</u>Camera</em><em><u>G</u>Album ${n}/${MOMENTS.length}</em>${sim.photos.length ? `<br>${sim.photos.length} photo${sim.photos.length > 1 ? 's' : ''} to show Mr. Yoder` : ''}`; });
+  put('calls', `${!!c}${sim.photos.length}`, () => { const n = found(sim); one('phone', 'footer').innerHTML = `${st.contacts && !c ? st.contacts.map((n, i) => `<em data-key="Digit${i + 1}"><u>${i + 1}</u>${n}</em>`).join('') : ''}<br><em data-key="KeyF"><u>F</u>Camera</em><em data-key="KeyG"><u>G</u>Album ${n}/${MOMENTS.length}</em>${sim.photos.length ? `<br>${sim.photos.length} photo${sim.photos.length > 1 ? 's' : ''} to show Mr. Yoder` : ''}`; });
   const d = sim.dialog, line = d?.lines[d.i]; hide('dialog', !d);
-  put('line', line, v => { if (!v) return; one('dialog', 'b').textContent = v.who; one('dialog', 'p').textContent = v.text; one('dialog', 'div').innerHTML = v.choices ? v.choices.map((q, i) => `<em><u>${i + 1}</u>${esc(q)}${v.about?.[i] ? ` <small>${esc(v.about[i])}</small>` : ''}</em>`).join('') : '<em><u>Space</u>Next</em>'; });
+  put('line', line, v => { if (!v) return; one('dialog', 'b').textContent = v.who; one('dialog', 'p').textContent = say(v.text); if (v.choices) delete $('dialog').dataset.key; else $('dialog').dataset.key = 'Space'; one('dialog', 'div').innerHTML = v.choices ? v.choices.map((q, i) => `<em data-key="Digit${i + 1}"><u>${i + 1}</u>${esc(q)}${v.about?.[i] ? ` <small>${esc(v.about[i])}</small>` : ''}</em>`).join('') : `<em><u>${touch.on ? 'Tap' : 'Space'}</u>Next</em>`; });
   marker(dt);
 }
 // What the camera sees, before you press the button
@@ -309,8 +345,8 @@ function viewfinder() {
   put('vfgood', f ? f.stars > 3 ? 'good' : '' : 'none', v => { $('viewfinder').className = v; });
   put('vfname', f ? `${f.name || f.caption}${f.fresh ? '  NEW' : ''}` : 'Nobody in the picture', v => { one('viewfinder', 'b').textContent = v; });
   put('vfstars', f ? stars(f.stars) : '', v => { one('viewfinder', 'u').textContent = v; });
-  put('vftip', `${f ? f.tip + '. ' : ''}Left click: take it`, v => { one('viewfinder', 'p').textContent = v; });
-  put('vfzoom', `${sim.phone.zoom.toFixed(1)}x of ${maxZoom(sim)}x, mouse wheel${sim.gear.has('flash') ? sim.flashIn > 0 ? `. Flash in ${Math.ceil(sim.flashIn)}` : '. Flash ready' : ''}. F: put away`, v => { one('viewfinder', 'small').textContent = v; });
+  put('vftip', say(`${f ? f.tip + '. ' : ''}Left click: take it`), v => { one('viewfinder', 'p').textContent = v; });
+  put('vfzoom', say(`${sim.phone.zoom.toFixed(1)}x of ${maxZoom(sim)}x, mouse wheel${sim.gear.has('flash') ? sim.flashIn > 0 ? `. Flash in ${Math.ceil(sim.flashIn)}` : '. Flash ready' : ''}. F: put away`), v => { one('viewfinder', 'small').textContent = v; });
 }
 // Copy the picture straight off the screen, then hand it over as a print
 let wanted = null, printFor = 0;
@@ -397,7 +433,7 @@ function props(dt) {
 const idle = { keys: {}, pressed: new Set() };
 let stride = 0;
 function tick(dt) {
-  if (mode === 'play' && !mapOpen) {
+  if (mode === 'play' && !mapOpen && !touch.sideways) {
     sim.aspect = cam.aspect; sim.step(dt, { keys, pressed }); pressed.clear();
     if (mode === 'play') hud(dt);
     if ((stride += sim.player.speed * dt) > 2.3) { stride = 0; if (!sim.player.crouching) audio.play('step'); }
@@ -421,7 +457,7 @@ function tick(dt) {
   if (wanted) { const pic = wanted; wanted = null; develop(pic); }
   if (printFor > 0 && (printFor -= dt) <= 0 || mode !== 'play') $('print').hidden = true;
 }
-title();
+touch.start(); title();
 let last = performance.now();
 view.renderer.setAnimationLoop(now => { tick(Math.min(0.1, (now - last) / 1000)); last = now; });
-if (import.meta.env.DEV) window.__game = { get sim() { return sim; }, get mode() { return mode; }, get info() { return view.renderer.info.render; }, view, tick, keys, pressed };
+if (import.meta.env.DEV) window.__game = { get sim() { return sim; }, get mode() { return mode; }, get info() { return view.renderer.info.render; }, view, tick, keys, pressed, touch };

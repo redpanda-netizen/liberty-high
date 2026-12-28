@@ -27,7 +27,7 @@ export class Player {
     for (const k of ['stunned', 'slow', 'blind']) this[k] = Math.max(0, this[k] - dt);
     if (this.hiding) return;
     if (this.stunned > 0) frozen = true;
-    const f = frozen ? 0 : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = frozen ? 0 : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    const a = keys.stick, f = frozen ? 0 : a ? a.f : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), r = frozen ? 0 : a ? a.r : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); // stick: any direction, from a touchscreen
     this.crouching = !frozen && !!keys.KeyC;
     const len = Math.hypot(f, r) || 1, fit = (1 + Math.min(0.2, this.fitness * 0.02)) * this.boost * (this.slow > 0 ? 0.6 : 1);
     const speed = fit * (this.crouching ? SPEED.crouch : keys.ShiftLeft || keys.ShiftRight ? SPEED.sprint : SPEED.walk);

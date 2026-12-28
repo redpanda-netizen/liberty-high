@@ -158,3 +158,65 @@ button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--red)
 .pads div.on { opacity: 1; outline: 6px solid var(--ink); }
 .word { font-size: clamp(30px, 7vw, 54px); letter-spacing: 6px; text-align: center; }
 .word s { text-decoration: none; color: #1f7a3a; }
+
+/* Touchscreen: see touch.js. Everything with data-key is a button */
+#touch, #turn { display: none; }
+.touch { touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.touch .screen { touch-action: pan-y; }
+.touch #touch { display: block; }
+.touch #hud [data-key] { pointer-events: auto; }
+.touch :is([data-key], .screen button) { cursor: default; }
+#touch > * { position: fixed; pointer-events: none; }
+#touch button { pointer-events: auto; margin: 0; padding: 0 12px; min-height: 44px; font-size: 14px; color: #fff; background: #1b2350d0; border: 2px solid #ffffffb0; box-shadow: none; transform: none; }
+#touch button.down, .touch :is(#moves, #belt, #phone, #dialog div) .down { background: #2f6ad8; }
+#touch .stick { left: 96px; top: calc(100% - 96px); width: 116px; height: 116px; margin: -58px; border: 3px solid #ffffff70; border-radius: 50%; background: #1b235050; opacity: 0.55; }
+#touch .stick.held { opacity: 1; } #touch .stick.fast { border-color: var(--sun); }
+#touch .stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: #ffffffc0; }
+#touch .stick.fast i { background: var(--sun); }
+#touch .top { right: 12px; top: 10px; display: flex; gap: 6px; }
+#touch .top button { padding: 0 9px; }
+#touch .hit { right: 16px; bottom: 16px; width: 84px; height: 84px; padding: 4px; border-radius: 50%; font-size: 16px; line-height: 1.1; background: #d8344ad0; }
+#touch .sneak { right: 110px; bottom: 16px; width: 68px; height: 68px; padding: 2px; border-radius: 50%; font-size: 13px; }
+#touch .sneak.on { color: var(--ink); background: var(--sun); }
+#touch .zoom { right: 16px; bottom: 112px; display: flex; gap: 8px; }
+#touch .zoom button { width: 52px; font-size: 24px; }
+#touch .acts { right: 16px; bottom: 170px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+#touch .acts button { max-width: 40vw; color: var(--ink); background: var(--sun); border-color: var(--ink); font-size: 16px; }
+#touch.busy > * { display: none; } #touch.busy:not(.held) > .top { display: flex; } #touch.busy > .top > :not([data-key=Escape]) { display: none; }
+#touch.reading > :is(.hit, .sneak, .zoom, .acts) { display: none; }
+#hud:has(#phone:not([hidden])) ~ #touch .acts { display: none; }
+.touch #hud #stats { top: 60px; right: 14px; font-size: 16px; }
+.touch #stars { font-size: 22px; }
+.touch #hud #moves { right: 16px; bottom: 112px; gap: 6px; }
+.touch #moves div { width: 76px; padding: 5px 6px; font-size: 12px; min-height: 46px; display: flex; align-items: center; }
+.touch #moves b { display: none; }
+.touch #health { left: 50%; bottom: 10px; width: 150px; margin-left: -90px; font-size: 12px; }
+.touch #health span { display: none; }
+.touch #hud #belt { left: 50%; bottom: 32px; transform: translateX(calc(-50% - 15px)); gap: 5px; }
+.touch #belt b { font-size: 13px; }
+.touch #belt div { min-height: 42px; min-width: 52px; padding: 3px 6px; font-size: 11px; }
+.touch #hud #shout { bottom: 92px; left: 22vw; right: 30vw; font-size: 16px; }
+.touch #hud #toast { left: 20vw; right: 20vw; font-size: 19px; }
+.touch #hud #phone { right: 12px; top: 62px; bottom: 12px; min-height: 0; max-height: none; padding: 10px; }
+.touch #hud:has(#phone:not([hidden])) :is(#stats, #moves) { visibility: hidden; }
+.touch #phone footer { display: flex; flex-wrap: wrap; gap: 5px; } .touch #phone footer br { display: none; }
+.touch :is(#phone footer, #dialog) em[data-key] { margin: 0; padding: 7px 11px; background: #bfe8ff; } .touch :is(#phone footer, #dialog) em[data-key] u { display: none; }
+.touch #dialog em[data-key] { padding: 10px 14px; white-space: normal; } .touch #dialog div { column-gap: 10px; }
+.touch #struggle::before { content: ''; position: fixed; inset: -100vh -100vw; } /* tap anywhere */
+.letters { display: grid; gap: 5px; margin-top: 10px; } .letters div { display: flex; justify-content: center; gap: 5px; }
+.letters b { flex: 0 1 56px; height: 44px; display: grid; place-items: center; font-size: 20px; background: #bfe8ff; } .letters b.down, .options .down { background: var(--sun); }
+@media (max-height: 500px) {
+  .touch #goal { font-size: 15px; } .touch #hint { font-size: 12px; } .touch #notes { font-size: 11px; margin-top: 4px; }
+  .touch #task { top: 10px; left: 10px; padding: 7px 10px; } .touch #notice, .touch #lose { width: 20vw; font-size: 13px; } .touch #lose { top: 66px; }
+  .touch #dialog { bottom: 10px; padding: 8px 16px 10px; } .touch #dialog p { font-size: 17px; }
+  .touch #game .panel { padding: 10px 18px 12px; } .touch #game p { margin: 6px 0; min-height: 1.3em; font-size: 18px; } .touch #game small { margin: 4px 0; font-size: 13px; }
+  .touch .word { font-size: 28px; line-height: 1.1; } .touch .letters b { height: 38px; } .touch .pads div { height: 80px; } .touch .options { gap: 8px; font-size: 17px; }
+  .touch .screen { gap: 8px; padding: 10px; } .touch #menu button { font-size: 15px; padding: 10px 14px; } .touch #menu h1 { font-size: 40px; } .touch #menuText { font-size: 14px; margin: 0; } .touch #buttons { gap: 10px; }
+  .touch #intro canvas { width: min(80vw, 110vh); } .touch #lesson b { width: 52px; font-size: 34px; line-height: 50px; } .touch #lesson h2 { font-size: 26px; } .touch #lesson p { font-size: 16px; margin: 6px 20px; }
+  .touch #select { padding: 8px 0 14px; }
+  .touch #viewfinder > b { font-size: 12px; } .touch #viewfinder > u { font-size: 13px; top: 8px; } .touch #viewfinder > p { font-size: 14px; bottom: 24px; } .touch #viewfinder > small { font-size: 11px; }
+}
+.touch .screen { overflow-y: auto; justify-content: safe center; }
+@media (orientation: portrait) and (max-width: 600px) { .touch:has(#hud:not([hidden])) #turn { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 30px; text-align: center; font-size: 24px; color: var(--sun); background: var(--ink); } }
+.touch #touch.busy .top { z-index: 3; } /* a class covers the screen, but you can still pause */
+.touch #lesson b { display: none; }
