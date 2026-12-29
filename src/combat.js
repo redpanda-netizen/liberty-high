@@ -91,7 +91,7 @@ export function useItem(sim, id) {
   }
   if (id === 'disguise') {
     if (sim.chase) return nope('They already know your face');
-    sim.disguised = true; sim.emit('toast', 'You are now Mr. Normal, a teacher. Teachers do not run', 4); sim.emit('use', id); return true; // used up when it breaks
+    sim.disguised = true; sim.emit('toast', 'You are now Mr. Normal, a teacher. Teachers do not run', 4); sim.emit('use', id); return true; // running makes it slip off; anything worse uses it up
   }
   if (id === 'pass') {
     const who = sim.staff.filter(s => s.stun <= 0 && s.dist(p) < 5 && s.mode === 'chase').sort((a, b) => a.dist(p) - b.dist(p))[0];

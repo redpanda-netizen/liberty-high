@@ -192,7 +192,7 @@ export class Sim {
     const p = this.player, c = this.chase, rule = this.ruleBroken();
     if (this.offence && (this.offence.left -= dt) <= 0) this.offence = null;
     const calm = (1 - Math.min(0.3, p.fitness * 0.03)) * (this.gear.has('socks') ? 0.75 : 1) * (this.disguised ? 0.3 : 1);
-    if (this.disguised && p.speed > 5) this.unmask('You ran. Teachers never run. Disguise ruined');
+    if (this.disguised && p.speed > 5) { this.disguised = false; this.emit('toast', 'You ran, so the disguise slipped off. Walk, then put it back on', 4); } // foiled, but you keep it
     this.broken = rule; this.notice = 0;
     for (const s of this.staff) {
       if (s.mode === 'chase' || s.excused > 0) continue;
@@ -345,7 +345,7 @@ export class Sim {
     for (const [i, a] of this.people.entries()) {
       if (!p.hiding && a.stun <= 0 && a.mode !== 'chase' && a.mode !== 'fight' && a.dist(p) < 0.6) {
         const dx = p.pos.x - a.pos.x, dz = p.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 1, k = Math.min(0.6 - d, dt * 1.8);
-        p.pos.x += dx / d * k; p.pos.z += dz / d * k; p.physics.resolve(p.pos, p.y, 0.35);
+        p.pos.x += dx / d * k; p.pos.z += dz / d * k; p.physics.resolve(p.pos, p.feet, 0.35);
       }
       if (a.mode !== 'chase' && a.mode !== 'fight') continue;
       const gap = girth(a) + 0.32; // arm's length from you, so nobody ends up inside the camera

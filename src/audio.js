@@ -65,6 +65,11 @@ const SONGS = {
   intro: { bpm: 100, bass: [40, 0, 0, 40, 0, 0, 43, 0, 45, 0, 0, 45, 0, 43, 0, 38], lead: [64, 0, 67, 0, 71, 0, 69, 67, 0, 64, 0, 62, 64, 0, 0, 0, 64, 0, 67, 0, 71, 0, 74, 71, 0, 69, 0, 67, 69, 0, 0, 0], drums: 'k.h.s.h.k.k.s.hh' },
   chase: { bpm: 168, bass: [36, 36, 48, 36, 39, 36, 48, 36, 41, 41, 53, 41, 42, 41, 39, 38], lead: [72, 0, 0, 75, 0, 0, 72, 0, 77, 0, 78, 77, 75, 0, 72, 0, 72, 0, 0, 75, 0, 0, 79, 0, 78, 0, 77, 0, 75, 74, 72, 0], drums: 'k.hhs.h.k.k.s.hh' },
 };
+// The credits: 96 beats a minute, so a bar is 2.5 seconds and the cuts land on it
+SONGS.credits = { bpm: 96, stab: [[0, [57, 60, 64]], [6, [57, 60, 64]], [16, [53, 57, 60]], [22, [53, 57, 60]], [32, [50, 53, 57]], [38, [50, 53, 57]], [48, [52, 56, 59]], [54, [52, 56, 59]], [60, [52, 56, 62]]],
+  bass: [33, 0, 0, 33, 0, 45, 0, 33, 0, 0, 36, 0, 40, 0, 43, 0, 29, 0, 0, 29, 0, 41, 0, 29, 0, 0, 33, 0, 36, 0, 40, 0, 38, 0, 0, 38, 0, 50, 0, 38, 0, 0, 41, 0, 45, 0, 41, 0, 40, 0, 0, 40, 0, 52, 0, 40, 0, 44, 0, 47, 0, 44, 40, 0],
+  lead: [0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 74, 72, 0, 69, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 0, 74, 72, 0, 69, 67, 69, 0, 0, 0, 0, 0, 0, 0, 0, 77, 0, 76, 74, 0, 72, 0, 74, 0, 0, 76, 0, 0, 80, 0, 76, 0, 0, 83, 0, 80, 0, 76, 0],
+  drums: 'k.hhs.hkh.khs.hh' };
 export function music(name) { if (song !== name) { song = name; step = 0; next = 0; } }
 function schedule() {
   if (!song || ctx.state !== 'running') return;
@@ -75,6 +80,7 @@ function schedule() {
     if (b) tone(hz(b), next, len * 1.6, 'triangle', 0.6, hz(b), musicBus);
     if (l) tone(hz(l), next, len * 1.8, 'square', 0.2, hz(l), musicBus);
     if (d === 'k') tone(130, next, 0.12, 'sine', 0.8, 45, musicBus); else if (d === 's') noise(next, 0.12, 0.7, 1800, musicBus); else if (d === 'h') noise(next, 0.04, 0.4, 7000, musicBus);
+    for (const [at, notes] of s.stab || []) if (step % 64 === at) for (const n of notes) tone(hz(n), next, len * 2.4, 'sawtooth', 0.09, hz(n), musicBus);
     next += len; step++;
   }
 }

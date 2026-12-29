@@ -95,6 +95,7 @@ export const PHASE1 = {
 export const PLAN = { x: [-44, 58], z: [-44, 44], scale: 7, side: true };
 export const CAMERA = { // the title screen looks down into the courtyard
   title: t => { const a = Math.PI / 4 + Math.sin(t) * 0.35; return [[Math.sin(a) * 27, 10.5, Math.cos(a) * 27], [-0.36, a]]; }, select: [0, 1.35, 34.3], heroes: [0, 37.6],
+  credits: [{ f: 0, x: -30.5, z: -14, yaw: Math.PI, run: 22 }, { f: 1, x: -14, z: 0, yaw: -Math.PI / 2, run: 26 }, { f: 0, x: -14, z: -30.5, yaw: -Math.PI / 2, run: 26 }], // clear stretches to run down: where from, which way, how far
 };
 
 // Where everything in the story happens

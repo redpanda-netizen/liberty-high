@@ -12,6 +12,9 @@ export class Player {
     this.dash = null; this.safe = 0; this.spin = 0; this.roll = 0; this.shake = 0; // evasion moves
   }
   get floor() { return this.y > 3 ? 1 : 0; }
+  // How high up you count as being when you bump into things. In the air it is still the floor below: sailing over a desk
+  // and coming down inside it used to push you out through the wall behind
+  get feet() { return this.air ? Math.min(this.y, this.physics.ground(this.pos.x, this.pos.z, this.y)) : this.y; }
   look(dx, dy) {
     this.yaw -= dx * 0.0022;
     this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - dy * 0.0022));
@@ -38,7 +41,7 @@ export class Player {
     const v = Math.hypot(vx, vz), steps = Math.max(1, Math.ceil(v * dt / 0.15));
     for (let i = 0; i < steps; i++) {
       this.pos.x += vx * dt / steps; this.pos.z += vz * dt / steps;
-      this.physics.resolve(this.pos, this.y, RADIUS);
+      this.physics.resolve(this.pos, this.feet, RADIUS);
       const g = this.physics.ground(this.pos.x, this.pos.z, this.y);
       if (this.air) { // launched
         this.vy -= 14 * dt / steps; this.y += this.vy * dt / steps;

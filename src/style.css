@@ -220,3 +220,17 @@ button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--red)
 @media (orientation: portrait) and (max-width: 600px) { .touch:has(#hud:not([hidden])) #turn { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 30px; text-align: center; font-size: 24px; color: var(--sun); background: var(--ink); } }
 .touch #touch.busy .top { z-index: 3; } /* a class covers the screen, but you can still pause */
 .touch #lesson b { display: none; }
+
+/* The credits: see credits.js */
+.film #view { filter: contrast(1.12) saturate(1.3); }
+#credits { position: fixed; inset: 0; overflow: hidden; border: solid #000; border-width: 7vh 0; }
+#credits > div > i { position: absolute; inset: 0; background: #fff; opacity: 0; animation: cut 0.35s ease-out; }
+@keyframes cut { from { opacity: 0.75; } }
+#credits p { position: absolute; left: 5vw; bottom: 5vh; margin: 0; max-width: 90vw; transform: rotate(-3deg); animation: drift var(--time) linear both; }
+#credits p.right { left: auto; right: 5vw; text-align: right; --way: -1; }
+@keyframes drift { from { translate: calc(var(--way, 1) * -5vw) 0; } to { translate: calc(var(--way, 1) * 3vw) 0; } }
+#credits span { display: inline-block; padding: 3px 14px; font-size: clamp(14px, 2.6vw, 28px); color: #fff; background: #000; animation: slap 0.3s 0.15s ease-out both; }
+#credits b { display: block; width: fit-content; margin-top: 4px; padding: 2px 20px 4px; font: 900 clamp(26px, 6.6vw, 92px)/1 Impact, "Arial Black", "Liberation Sans Narrow", sans-serif; text-transform: uppercase; white-space: nowrap; color: #fff; background: var(--tint); box-shadow: 8px 8px 0 #000; text-shadow: 3px 3px 0 #000; animation: slap 0.3s 0.28s ease-out both; }
+#credits p.right b { margin-left: auto; }
+@keyframes slap { from { opacity: 0; transform: translateX(calc(var(--way, 1) * -60vw)) skewX(-20deg); } }
+#credits > small { position: absolute; right: 14px; top: 8px; font-size: 13px; opacity: 0.7; }

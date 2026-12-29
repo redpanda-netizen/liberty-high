@@ -49,6 +49,7 @@ WASD move, mouse look, Shift sprint, C crouch, Space talk, E (one press) for doo
 - `src/combat.js`: punches, carrots, items.
 - `src/brawl.js`: scuffles with students. `BRAWL` sets how tough they are.
 - `src/grip.js`: quiet knockouts, breaking free and slow motion, with the numbers that set how hard they are.
+- `src/credits.js`: the credits, after the ending or from the title screen. `SHOTS` is the whole film: names, who is running, and the camera. The song is `SONGS.credits` in `src/audio.js`.
 - `src/touch.js`: touchscreen controls, and the `WORDS` that turn "Press E" into "Tap". New text that names a key may need a line there; `tools/check-touch.js` says so.
 - `src/nav.js`, `src/physics.js`, `src/world.js`: pathfinding, collision and line of sight, building the school.
 - `src/people.js`, `src/intro.js`, `src/audio.js`: moving the characters, the intro pictures, sound.

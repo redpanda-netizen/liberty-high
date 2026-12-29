@@ -6,6 +6,8 @@ import { VP_LOOK, YODER } from './story.js';
 import { reward, nextReward } from './photo.js';
 
 export const ARJUN = { shirt: 0x2fc0a0, pants: 0x3a4a7a, hair: 0x2a1a14, style: 'spiky', skin: 0xb87a4a, backpack: 0xff9d4d };
+export const PAXTON = { shirt: 0x2f6a4a, pants: 0x3a3a3a, hair: 0x5c3a20, style: 'bob', skin: 0xf6d0b0 };
+export const NICK = { shirt: 0x2a2a3a, pants: 0x5a5a6a, hair: 0x141418, style: 'short', skin: 0xf6d0b0, glasses: true };
 export const SIDE_QUESTS = false; // Zoe's photo, Beto's dividers and Arjun's carrot contest: switched off for now
 const LECTURE = 10; // where you end up after being caught, and the minutes it costs
 const TEACHER_LOOKS = [
@@ -21,7 +23,7 @@ export function classSpot(id) {
 }
 // Nick lends these out. gear is yours to keep for the week
 export const GOODS = [
-  { id: 'disguise', name: 'Teacher disguise', about: 'Staff barely notice you. Running ruins it.' },
+  { id: 'disguise', name: 'Teacher disguise', about: 'Staff barely notice you. It slips off if you run.' },
   { id: 'pass', name: 'Forged hall pass', about: 'Convinces one chaser. Not the Resource Officer.' },
   { id: 'drink', name: 'Energy drink', about: 'Health and quicker cooldowns.' },
   { id: 'shoes', gear: true, name: 'Running shoes', about: 'You sprint 8% faster.' },
@@ -46,8 +48,8 @@ export class Campus {
     addTeachers(s, teachers || [['average', 0], ['karen', 0], ['average', 0], ['average', 1], ['karen', 1], ['average', 1]]);
     addRollers(s);
     this.arjun = s.add({ name: 'Arjun', look: ARJUN, ...SPOTS.arjun, talk: () => this.talkArjun() });
-    this.paxton = s.add({ name: 'Paxton', look: { shirt: 0x2f6a4a, pants: 0x3a3a3a, hair: 0x5c3a20, style: 'bob', skin: 0xf6d0b0 }, ...SPOTS.paxton, yaw: Math.PI, talk: () => this.talkPaxton() });
-    this.nick = s.add({ name: 'Nick', look: { shirt: 0x2a2a3a, pants: 0x5a5a6a, hair: 0x141418, style: 'short', skin: 0xf6d0b0, glasses: true }, ...SPOTS.nick, yaw: Math.PI * 0.8, talk: () => this.shop() });
+    this.paxton = s.add({ name: 'Paxton', look: PAXTON, ...SPOTS.paxton, yaw: Math.PI, talk: () => this.talkPaxton() });
+    this.nick = s.add({ name: 'Nick', look: NICK, ...SPOTS.nick, yaw: Math.PI * 0.8, talk: () => this.shop() });
     this.doris = s.add({ name: 'Doris', look: { shirt: 0xf8f8f8, pants: 0x8ab0d8, hair: 0xc8c8d0, style: 'bob', skin: 0xf2c09a }, ...SPOTS.doris, yaw: Math.PI, talk: () => this.talkDoris() });
     Object.entries(CLASSES).forEach(([name, c], i) => {
       if (name !== 'Photography' && !Object.values(this.schedule).includes(name)) return;

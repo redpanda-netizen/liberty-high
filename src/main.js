@@ -10,6 +10,7 @@ import { createView, Model, HEROES, makeItem, blocks, forearm, makeCarrot } from
 import { MOMENTS, FRAME, frameWidth, halfAngle, finder, zoom, found, maxZoom } from './photo.js';
 import { drawPlan } from './plan.js';
 import { PANELS, ENDING } from './intro.js';
+import { createCredits } from './credits.js';
 import { SPAWN, FRAMES, MAPS, MAP, MAP_KEY, SCHOOL, CLASSIC, CAMERA, WORDS, roomAt } from './layout.js';
 import { inZone } from './world.js';
 import { createTouch, inTouch, buttonFor } from './touch.js';
@@ -18,7 +19,7 @@ import * as audio from './audio.js';
 const $ = id => document.getElementById(id), one = (id, q) => $(id).querySelector(q);
 const canvas = $('view'), view = createView(canvas), cam = view.camera;
 const keys = {}, pressed = new Set();
-let mode = 'title'; // title, select, intro, play, menu (paused or a day card)
+let mode = 'title'; // title, select, intro, credits, play, menu (paused or a day card)
 let sim, scene, models = new Map(), items = new Map(), heroes = [], restart = null, mapOpen = false, saving = true; // mapOpen: the map or the album is up, and the school waits
 document.title = SCHOOL;
 
@@ -33,6 +34,7 @@ function relabel(on) { // also runs once at the start
   shown = {}; if (on) unlock();
   one('struggle', 'p').innerHTML = on ? 'Tap the screen, <u>fast</u>' : 'Mash <u>Space</u>';
   one('intro', 'small').textContent = on ? 'Tap to continue' : 'Space to continue, Esc to skip';
+  one('credits', 'small').textContent = on ? 'Tap to skip' : 'Space to skip';
   one('album', 'button').textContent = on ? 'Close' : 'Close (G)';
 }
 
@@ -107,6 +109,7 @@ function show() {
   if (mode !== 'play') hide('game', true); // a class is redrawn when play resumes
   $('hud').hidden = mode !== 'play'; hide('touch', mode !== 'play' || !touch.on); $('menu').hidden = !['title', 'menu'].includes(mode);
   $('select').hidden = mode !== 'select'; $('intro').hidden = mode !== 'intro';
+  $('credits').hidden = mode !== 'credits'; document.body.classList.toggle('film', mode === 'credits');
 }
 function menu(title, text, buttons) {
   one('menu', 'h1').textContent = title; $('menuText').textContent = text;
@@ -123,8 +126,8 @@ function title() {
     ['New game', select, !!save],
     ['Pick a day', pickDay, true],
     ['Free roam', () => roam(0, load()), true],
-    [`Practice: ${WORDS.practice}`, () => roam(1), true],
     ['Photo album', () => showAlbum(true), true],
+    ['Credits', () => credits(title), true],
     ...mapButtons(),
     ...graphicsButton(),
   ]);
@@ -154,6 +157,17 @@ function nextPanel() {
   reel[panel].draw(one('intro', 'canvas').getContext('2d'), hero);
   one('intro', 'p').textContent = reel[panel].text;
 }
+// ---- Credits: see credits.js ----
+let film3d = null; // { show, end, from, shot, then }
+function credits(then) {
+  unlock(); begin({ spawn: SPAWN.full }, s => { new FreeRoam(s, 0, SPAWN.full); s.rules = {}; }); hands.visible = false;
+  film3d = { ...createCredits({ scene, view, Model, makeCarrot }), from: performance.now(), shot: -1, then }; mode = 'credits'; show(); audio.music('credits');
+}
+function rollCredits() {
+  const now = film3d.show((performance.now() - film3d.from) / 1000); if (!now) return endCredits();
+  if (now.i !== film3d.shot) { film3d.shot = now.i; const { s } = now; one('credits', 'div').innerHTML = `<i></i><p class="${s.right ? 'right' : ''}" style="--tint:${s.tint};--time:${(s.bars || 2) * 2.5}s"><span>${esc(s.small)}</span><b>${esc(s.big)}</b></p>`; }
+}
+function endCredits() { const { end, then } = film3d; end(); film3d = null; audio.music(null); then(); }
 function pause() {
   mode = 'menu'; showMap(false); showAlbum(false); unlock(); audio.music(null); touch.drop();
   for (const k in keys) keys[k] = false;
@@ -214,7 +228,7 @@ const EVENTS = {
   ending: () => {
     const save = snapshot(6), stats = `Athleticism: ${sim.player.fitness}`;
     if (saving) store(save);
-    unlock(); film(sim.hero, ENDING, () => { audio.play('win'); card('You did it', `Dr. Cat is gone.\n${stats}\n\nThe school is yours.`, [['Free roam', () => roam(0, save)], ['Back to title', title, true]]); });
+    unlock(); film(sim.hero, ENDING, () => credits(() => { audio.play('win'); card('You did it', `Dr. Cat is gone.\n${stats}\n\nThe school is yours.`, [['Free roam', () => roam(0, save)], ['Back to title', title, true]]); }));
   },
   dayDone: ({ schedule }) => {
     const day = sim.story.day || 1, save = { ...snapshot(day + 1), schedule }, keep = saving;
@@ -236,7 +250,7 @@ addEventListener('wheel', e => { if (mode === 'play' && !mapOpen && sim.phone.ca
 addEventListener('mousedown', e => { if (mode === 'play' && !mapOpen && e.button === 0 && document.pointerLockElement) pressed.add('Click'); });
 // Browsers can refuse the mouse right after Esc, so a click grabs it again
 canvas.onclick = () => { if (!touch.on && mode === 'play' && !document.pointerLockElement) lock(); };
-$('intro').onclick = nextPanel;
+$('intro').onclick = nextPanel; $('credits').onclick = () => { if (mode === 'credits') endCredits(); };
 $('map').onpointerdown = () => { if (touch.on) showMap(false); };
 one('album', 'button').onclick = () => { showAlbum(false); if (mode === 'play') lock(); };
 // Keys that open something, rather than play. True if this was one
@@ -248,6 +262,7 @@ function opens(code) {
   return true;
 }
 addEventListener('keydown', e => {
+  if (mode === 'credits') { if (!e.repeat && ['Escape', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); endCredits(); } return; }
   if (mode === 'intro') { if (e.repeat) return; if (e.code === 'Escape') { panel = reel.length; nextPanel(); } else if (['Space', 'Enter'].includes(e.code)) { e.preventDefault(); nextPanel(); } return; }
   if (mode !== 'play') { if (!$('album').hidden && ['Escape', 'KeyG'].includes(e.code)) showAlbum(false); return; }
   if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
@@ -433,6 +448,7 @@ function props(dt) {
 const idle = { keys: {}, pressed: new Set() };
 let stride = 0;
 function tick(dt) {
+  if (mode === 'credits') { rollCredits(); if (mode === 'credits') return view.draw(scene, dt, { minutes: 870 }); }
   if (mode === 'play' && !mapOpen && !touch.sideways) {
     sim.aspect = cam.aspect; sim.step(dt, { keys, pressed }); pressed.clear();
     if (mode === 'play') hud(dt);
