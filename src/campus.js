@@ -47,7 +47,7 @@ export class Campus {
     addRollers(s);
     this.arjun = s.add({ name: 'Arjun', look: ARJUN, ...SPOTS.arjun, talk: () => this.talkArjun() });
     this.paxton = s.add({ name: 'Paxton', look: { shirt: 0x2f6a4a, pants: 0x3a3a3a, hair: 0x5c3a20, style: 'bob', skin: 0xf6d0b0 }, ...SPOTS.paxton, yaw: Math.PI, talk: () => this.talkPaxton() });
-    this.nick = s.add({ name: 'Nick', look: { shirt: 0x2a2a3a, pants: 0x5a5a6a, hair: 0x222228, style: 'short', skin: 0x8a5a3a, cap: 0xd8344a, glasses: true }, ...SPOTS.nick, yaw: Math.PI * 0.8, talk: () => this.shop() });
+    this.nick = s.add({ name: 'Nick', look: { shirt: 0x2a2a3a, pants: 0x5a5a6a, hair: 0x141418, style: 'short', skin: 0xf6d0b0, glasses: true }, ...SPOTS.nick, yaw: Math.PI * 0.8, talk: () => this.shop() });
     this.doris = s.add({ name: 'Doris', look: { shirt: 0xf8f8f8, pants: 0x8ab0d8, hair: 0xc8c8d0, style: 'bob', skin: 0xf2c09a }, ...SPOTS.doris, yaw: Math.PI, talk: () => this.talkDoris() });
     Object.entries(CLASSES).forEach(([name, c], i) => {
       if (name !== 'Photography' && !Object.values(this.schedule).includes(name)) return;
