@@ -225,16 +225,17 @@ button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--red)
 .film #view { filter: contrast(1.12) saturate(1.3); }
 #credits { position: fixed; inset: 0; overflow: hidden; border: solid #000; border-width: 7vh 0; }
 /* Between shots. out covers the old one, in uncovers the new one */
-#credits i { position: absolute; inset: 0; animation: 0.26s ease-in both; } #credits i.in { animation-duration: 0.32s; animation-timing-function: ease-out; }
-#credits .flash { background: #fff; } #credits .flash.in { animation-name: fade; } #credits .flash.out { animation-name: none; opacity: 0; }
+/* Each animation is written out in full: the build drops one that has no name, and the cover would then stay on the screen */
+#credits i { position: absolute; inset: 0; }
+#credits .flash { background: #fff; opacity: 0; } #credits .flash.in { animation: fade 0.32s ease-out both; }
 @keyframes fade { from { opacity: 0.8; } to { opacity: 0; } }
-#credits .wipe { inset: 0 -30vw; background: linear-gradient(90deg, #000 0 8%, var(--tint) 8% 92%, #fff 92%); transform: skewX(-18deg); } #credits .wipe.out { animation-name: wipeOut; } #credits .wipe.in { animation-name: wipeIn; }
+#credits .wipe { inset: 0 -30vw; background: linear-gradient(90deg, #000 0 8%, var(--tint) 8% 92%, #fff 92%); transform: skewX(-18deg); } #credits .wipe.out { animation: wipeOut 0.26s ease-in both; } #credits .wipe.in { animation: wipeIn 0.32s ease-out both; }
 @keyframes wipeOut { from { translate: -130% 0; } to { translate: 0 0; } } @keyframes wipeIn { from { translate: 0 0; } to { translate: 130% 0; } }
-#credits .stripes::before, #credits .stripes::after { content: ''; position: absolute; inset: 0; animation: inherit; } #credits i.stripes { animation-name: none; }
+#credits .stripes::before, #credits .stripes::after { content: ''; position: absolute; inset: 0; }
 #credits .stripes::before { background: repeating-linear-gradient(#000 0 12.5%, transparent 12.5% 25%); } #credits .stripes::after { --way: -1; background: repeating-linear-gradient(transparent 0 12.5%, var(--tint) 12.5% 25%); }
-#credits .stripes.out::before, #credits .stripes.out::after { animation-name: stripeOut; } #credits .stripes.in::before, #credits .stripes.in::after { animation-name: stripeIn; }
+#credits .stripes.out::before, #credits .stripes.out::after { animation: stripeOut 0.26s ease-in both; } #credits .stripes.in::before, #credits .stripes.in::after { animation: stripeIn 0.32s ease-out both; }
 @keyframes stripeOut { from { translate: calc(var(--way, 1) * -100%) 0; } to { translate: 0 0; } } @keyframes stripeIn { from { translate: 0 0; } to { translate: calc(var(--way, 1) * 100%) 0; } }
-#credits .iris { inset: auto; left: 50%; top: 50%; width: 130vmax; aspect-ratio: 1; margin: -65vmax; border-radius: 50%; box-shadow: 0 0 0 200vmax #000; } #credits .iris.out { animation-name: irisOut; } #credits .iris.in { animation-name: irisIn; }
+#credits .iris { inset: auto; left: 50%; top: 50%; width: 130vmax; aspect-ratio: 1; margin: -65vmax; border-radius: 50%; box-shadow: 0 0 0 200vmax #000; } #credits .iris.out { animation: irisOut 0.26s ease-in both; } #credits .iris.in { animation: irisIn 0.32s ease-out both; }
 @keyframes irisOut { to { width: 0; margin: 0; } } @keyframes irisIn { from { width: 0; margin: 0; } }
 #credits p { position: absolute; left: 5vw; bottom: 5vh; margin: 0; max-width: 90vw; transform: rotate(-3deg); animation: drift var(--time) linear both; }
 #credits p.right { left: auto; right: 5vw; text-align: right; --way: -1; }
