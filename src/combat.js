@@ -1,5 +1,5 @@
 // Hitting, throwing, items. No three.js.
-import { punchKid, lose } from './brawl.js';
+import { punchKid, lose, scraps } from './brawl.js';
 import { snap, raise } from './photo.js';
 export const ITEMS = {
   drink: { key: 4, name: 'Energy drink' }, pass: { key: 5, name: 'Hall pass' }, disguise: { key: 6, name: 'Disguise' },
@@ -36,11 +36,11 @@ export function click(sim) {
   if (sim.phone.camera) return snap(sim);
   if (sim.phone.open) return raise(sim); // from messages straight to the camera
   if (!sim.canFight) return;
-  const who = sim.people.filter(q => (q.stun <= 0 || q.student && q.fall === 'reel') && q.dist(p) < 1.9 && ahead(p, q) > 0.6).sort((a, b) => a.dist(p) - b.dist(p))[0];
+  const who = sim.people.filter(q => (q.stun <= 0 || scraps(q) && q.fall === 'reel') && q.dist(p) < 1.9 && ahead(p, q) > 0.6).sort((a, b) => a.dist(p) - b.dist(p))[0];
   if (!who && sim.bag.carrot > 0) { sim.clickIn = 0.35; sim.bag.carrot--; throwCarrot(sim, p); return; }
   sim.clickIn = 0.38; sim.emit('punch', who);
   if (!who) return;
-  if (!who.staff) { if (who.student) { sim.offend(3, 'Fighting'); punchKid(sim, who, 9 * power(sim) * (sim.gear.has('gloves') ? 1.7 : 1)); } return; }
+  if (!who.staff) { if (scraps(who)) { sim.offend(3, 'Fighting'); punchKid(sim, who, 9 * power(sim) * (sim.gear.has('gloves') ? 1.7 : 1)); } return; }
   const down = hitStaff(sim, who, 10 * power(sim) * (sim.gear.has('gloves') ? 1.7 : 1));
   if (!down && who.type !== 'buff' && who.type !== 'gorlock') who.knock('reel', 0.45);
   if (!sim.chase) sim.startChase(3, down ? sim.staff.filter(s => s !== who && s.canSee(p)).slice(0, 1) : [who], 'Fighting');
@@ -74,6 +74,7 @@ function splat(sim, s, who) {
   if (s.from !== sim.player) return;
   sim.emit('carroted', who); sim.story?.carroted?.(who);
   if (who.student) { if (sim.foodfight <= 0) { sim.foodfight = 25; sim.emit('foodfight'); } else sim.foodfight = Math.max(sim.foodfight, 12); return; }
+  if (who.duel) who.knock('reel', 0.9);
   if (!who.staff) return;
   if (who.type !== 'gorlock' && who.type !== 'buff') who.knock('reel', 0.9);
   if (!sim.chase) sim.startChase(2, [who], 'Assault with a vegetable');

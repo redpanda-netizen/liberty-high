@@ -1,6 +1,7 @@
 // Tuesday to Friday. Names and dialogue are all here or in campus.js.
 import { Campus, PLACES, SIDE_QUESTS, classSpot, pt } from './campus.js';
 import { CLASSES } from './minigames.js';
+import { startDuel } from './brawl.js';
 import { ROOMS, SCHOOL, SPAWN, SPOTS, WORDS } from './layout.js';
 
 export const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -100,11 +101,13 @@ export class SchoolDay extends Campus {
   get waiting() { return this.plan?.wait?.(this) || null; }
   get onClass() { return this.lesson && !(this.track && this.step !== 'done' && !this.waiting); }
   get goal() {
+    if (this.duel) return `Beat ${this.duel.who.name}`;
     if (this.sim.chase && this.step === 'flee') return 'Get away with the evidence';
     if (this.onClass) return `${PERIODS.find(p => p.block === this.lesson).name}: ${this.schedule[this.lesson]}`;
     return this.step === 'done' ? 'Head home through the front doors' : this.step === 'flee' ? 'Get away with the evidence' : this.plan.goal;
   }
   get hint() {
+    if (this.duel) return this.duel.who.mode === 'fight' ? 'Left click to punch. Step back when they wind up. Nobody will chase you for this' : 'Talk to them for a rematch. You cannot move on until you win';
     const n = this.lesson;
     if (this.onClass) {
       const c = CLASSES[this.schedule[n]], r = ROOMS.find(q => q.id === c.room);
@@ -118,6 +121,7 @@ export class SchoolDay extends Campus {
     return out;
   }
   get target() {
+    if (this.duel) return this.duel.who.mode === 'fight' ? null : classSpot(CLASSES[this.schedule[this.duel.n]].room).front;
     if (this.step === 'flee') return null;
     if (this.onClass) return classSpot(CLASSES[this.schedule[this.lesson]].room).front;
     return this.step === 'done' ? PLACES.door : this.plan.target(this);
@@ -139,10 +143,21 @@ export class SchoolDay extends Campus {
     const n = +Object.keys(this.schedule).find(k => this.schedule[k] === name), p = this.period, next = PERIODS[this.i + 1];
     const now = n && !this.done[n] && (p.block === n || next?.block === n);
     if (!now || this.sim.chase) return super.talkTeacher(name, who);
+    if (this.duel) return this.sim.say([{ who: who.name, text: 'Back for more? GOOD. I have been stretching.' }], () => this.fight(), who);
     this.sim.say([{ who: who.name, text: 'On time? In THIS school? Sit down.' }], () => this.sim.play(CLASSES[name].make(this.sim, name), g => {
-      const s = this.sim, top = g.score >= 0.8; this.done[n] = true; if (top) s.player.fitness++; s.minutes = PERIODS.find(q => q.block === n).end; this.checkpoint(name);
-      s.emit('toast', g.failed ? 'Thrown out of class' : top ? 'Grade: A. You feel unstoppable. Athleticism up' : g.score >= 0.5 ? 'Grade: C. Your family is proud enough' : 'Grade: F. Nobody needs to know', 4);
+      if (g.points > 0) return this.finish(n, g.failed ? 'Thrown out of class' : g.score >= 0.8 ? 'Grade: A. You feel unstoppable. Athleticism up' : g.score >= 0.5 ? 'Grade: C. Your family is proud enough' : 'Grade: F. Nobody needs to know', g.score >= 0.8);
+      // Nothing right at all: the teacher snaps, and class is not over until you win
+      this.duel = { n, who };
+      this.sim.say([{ who: who.name, text: 'Zero. You got ZERO. A houseplant would have got one.' }, { who: who.name, text: 'That is IT. Eleven years! ELEVEN YEARS! Move the desks!' }], () => this.fight(), who);
     }), who);
+  }
+  fight() {
+    const { n, who } = this.duel;
+    startDuel(this.sim, who, () => { this.duel = null; this.sim.emit('right'); this.finish(n, `${who.name} gives up. Grade: F, but you may go`); });
+  }
+  finish(n, text, top) {
+    const s = this.sim; this.done[n] = true; if (top) s.player.fitness++;
+    s.minutes = PERIODS.find(q => q.block === n).end; this.checkpoint(this.schedule[n]); s.emit('toast', text, 4);
   }
   grab() {
     const s = this.sim, b = this.hunt.boss, type = b.type === 'janitor' && s.quests.dividers === 'done' ? 'karen' : b.type;

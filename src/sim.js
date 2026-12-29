@@ -1,6 +1,6 @@
 // The whole game minus drawing and sound: rules, notice bar, chases, moves, talking, items.
 // tools/check-game.js plays this with a bot.
-import { fighters, disperse, beaten, stepBrawl } from './brawl.js';
+import { fighters, disperse, beaten, stepBrawl, settle, scraps } from './brawl.js';
 import { buildWorld, through, along } from './world.js';
 import { Nav } from './nav.js';
 import { Player } from './player.js';
@@ -94,7 +94,7 @@ export class Sim {
     best = 0;
     for (const i of this.items) { const v = i.shown ? rate(i.x, i.z, i.f * 4, 2.6) : 0; if (v > best) { best = v; out.item = i; } }
     best = 0;
-    for (const n of this.people) { const v = n.talk ? rate(n.pos.x, n.pos.z, n.y, 2.9) : 0; if (v > best) { best = v; out.talk = n; } }
+    for (const n of this.people) { const v = n.talk && n.mode !== 'fight' ? rate(n.pos.x, n.pos.z, n.y, 2.9) : 0; if (v > best) { best = v; out.talk = n; } }
     return out;
   }
   use(t) {
@@ -128,6 +128,7 @@ export class Sim {
   }
   // Something you did that anyone watching will object to
   offend(level, why, left = 2) {
+    if (fighters(this).some(q => q.duel)) return; // between you and that teacher
     if (this.canFight && (!this.offence || level >= this.offence.level)) this.offence = { level, why, left };
     if (this.disguised) this.unmask('Teachers do not do that. Disguise ruined');
   }
@@ -182,7 +183,7 @@ export class Sim {
     for (const s of this.staff) { s.alert = 0; s.yelled = false; s.wind = 0; if (s.mode === 'chase') { s.mode = 'roam'; s.stop(); } }
   }
   caught() {
-    const c = this.chase; this.endChase(); for (const q of fighters(this)) { q.mode = 'roam'; q.wind = 0; q.stop(); } disperse(this); // a teacher breaks it up
+    const c = this.chase; this.endChase(); for (const q of fighters(this)) settle(q); disperse(this); // a teacher breaks it up
     if (this.player.hiding) { this.player.unhide(); this.emit('hide', null); }
     this.emit('caught', c);
     this.story?.caught(c);
@@ -251,7 +252,7 @@ export class Sim {
     if (n === 2) {
       if (who.type === 'gorlock' && who.ride !== 'chair') { who.knock('stumble', 1.5); if (this.canFight) hitStaff(this, who, 25); dash(1, 0, 7, 0.18); } else { this.slam(who, 25, side); this.slowFor = 1.15; }
       p.shake = 0.6; p.safe = 1;
-      if (who.student) this.offend(3, 'Fighting'); // only a problem if somebody sees
+      if (scraps(who)) this.offend(3, 'Fighting'); // only a problem if somebody sees
       else if (!this.chase) this.startChase(3, this.staff.filter(s => s !== who && s.canSee(p)).slice(0, 1), 'Fighting');
     }
     this.emit('move', { n, who });
@@ -274,7 +275,7 @@ export class Sim {
     who.launch({ ...to, bow: behind ? [-fz * side * 0.85, fx * side * 0.85] : [0, 0], end: best.wall ? 0.9 : 0 }, 0.55 + d * 0.07, () => {
       who.knock(best.wall ? 'slam' : 'flat', best.locker ? 6 : 4.5);
       this.emit('crash', { who, locker: best.locker, wall: best.wall, dx: -best.x, dz: -best.z });
-      if (who.student) { if (hurtBy && (who.hp -= hurtBy) <= 0) beaten(this, who); } else if (this.canFight) hitStaff(this, who, hurtBy);
+      if (scraps(who)) { if (hurtBy && (who.hp -= hurtBy) <= 0) beaten(this, who); } else if (this.canFight) hitStaff(this, who, hurtBy);
     });
     who.yaw = Math.atan2(best.x, best.z); // facing you all the way, back to the wall
   }

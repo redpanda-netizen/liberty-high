@@ -10,9 +10,17 @@ const LINES = {
   won: ['Undefeated! I mean, one and zero!', 'And THAT is for hallway etiquette!', 'I would like to thank my cousin!'],
   bored: ['Yeah, you better walk!'],
 };
-const say = (sim, who, k) => sim.emit('shout', { who, text: sim.nav.pick(LINES[k]) });
+const CRASH = { // a teacher whose class went very badly
+  start: ['I HAVE TENURE!', 'PENCILS DOWN! FISTS UP!', 'THIS IS A TEACHABLE MOMENT!'],
+  lost: ['Fine! You pass! Everybody passes!', 'I am going to go and sit in my car.', 'I should have been a dentist.'],
+  won: ['And THAT will be on the test!', 'Eleven years of night school! ELEVEN!', 'Class is NOT dismissed!'],
+  bored: ['Come back! We are NOT finished!'],
+};
+const say = (sim, who, k) => sim.emit('shout', { who, text: sim.nav.pick((who.duel ? CRASH : LINES)[k]) });
 export const fighters = sim => sim.people.filter(q => q.mode === 'fight');
-const settle = q => { q.mode = 'roam'; q.wind = 0; q.stop(); q.wait = 1; q.glance = q.yaw; };
+// A teacher goes back to the front of the room instead. The first step ends at once, or when they are back on their feet
+const toDesk = q => { q.mode = 'go'; q.pace = 2.4; q.wind = 0; q.stop(); q.then = () => { q.mode = 'go'; q.then = () => { q.home = q.post.yaw; }; q.goTo(q.post.x, q.post.z, q.y); }; };
+export const settle = q => { if (q.duel) return toDesk(q); q.mode = 'roam'; q.wind = 0; q.stop(); q.wait = 1; q.glance = q.yaw; };
 const runOff = (sim, q, pace = 5.4) => { const to = sim.nav.randomNear(q.pos.x, q.pos.z, q.y, 24); q.mode = 'go'; q.pace = pace; q.then = () => { q.mode = 'roam'; }; q.goTo(to.x, to.z, to.y); };
 
 // You hit a student. Three quick hits in a row send them flying.
@@ -31,10 +39,25 @@ export function punchKid(sim, who, n) {
   if (!who.brave) runOff(sim, who);
 }
 export function beaten(sim, who, flying) {
+  if (who.duel) return endDuel(sim, who, flying);
   settle(who); who.gaveUp = 45; who.hp = BRAWL.hp; sim.wins = (sim.wins || 0) + 1;
   if (flying) sim.slam(who, 0, 1); else who.knock('flat', 5);
   if (sim.wins % 2 === 0) sim.player.fitness++;
   sim.emit('won', { who, wins: sim.wins }); say(sim, who, 'lost'); disperse(sim);
+}
+// ---- A teacher who has had enough. Same rules as a scuffle, but it is between you and them: nobody else minds, so no chase ----
+// who.duel lasts until you win. Lose, or walk off, and they wait at their desk, a little more tired each time
+export const DUEL = { hp: 50, tired: 0.2, least: 0.4 };
+export const scraps = q => !!(q.student || q.duel); // who fights by these rules
+export function startDuel(sim, who, won) {
+  who.duel ||= { tries: 0 }; who.duel.won = won; who.post ||= { ...who.pos, yaw: who.yaw };
+  who.full = DUEL.hp; who.hp = DUEL.hp * Math.max(DUEL.least, 1 - DUEL.tired * who.duel.tries++);
+  who.stop(); who.then = null; who.gaveUp = who.gloat = 0; who.brave = true; who.mode = 'fight'; who.attackIn = 1.4; say(sim, who, 'start');
+}
+function endDuel(sim, who, flying) {
+  const { won } = who.duel; say(sim, who, 'lost'); toDesk(who); who.duel = null; who.hp = who.full;
+  if (flying) sim.slam(who, 0, 1); else who.knock('flat', 5);
+  won();
 }
 // Whoever is close by comes to watch, in a ring
 function gather(sim, who) {
@@ -69,7 +92,7 @@ export function stepFighter(q, dt) {
 export function lose(sim) {
   const all = fighters(sim); if (!all.length) return false;
   sim.health = sim.maxHealth * 0.4; sim.player.stunned = 1.6; sim.player.shake = 0.8; sim.combo = 0;
-  for (const q of all) { settle(q); q.gloat = 4; q.wait = 4; q.hp = BRAWL.hp; } say(sim, all[0], 'won'); sim.emit('lost', all[0]); disperse(sim); return true;
+  for (const q of all) { settle(q); q.gloat = 4; q.wait = 4; q.hp = q.full; } say(sim, all[0], 'won'); sim.emit('lost', all[0]); disperse(sim); return true;
 }
 export function stepBrawl(sim, dt) {
   sim.comboFor = Math.max(0, (sim.comboFor || 0) - dt); if (!sim.comboFor) sim.combo = 0;
