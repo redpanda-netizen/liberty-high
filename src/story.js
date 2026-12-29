@@ -82,15 +82,12 @@ export class Monday {
         if (v.dist(p) < 1.9) { v.stop(); v.mode = 'stand'; this.takePhone(); }
       } },
     heist: { goal: "Steal your phone back from Dr. Cat's office",
-      hint() { return this.phoneItem.shown ? 'Class is in session. If staff see you in the halls, the notice bar fills. Or crouch up behind them and left click: goodnight'
-        : 'Dr. Cat is taking it upstairs. Keep your distance'; },
-      enter() {
-        this.sim.rules = { skip: true, staff: true, phone: true }; this.sim.canSneak = true;
+      hint() { return this.phoneItem.shown ? 'It is on the desk in the office upstairs. Look at it and press Q. Nobody will chase you until you take it'
+        : 'Dr. Cat is taking it upstairs. Follow along, nobody will chase you yet'; },
+      enter() { // no chases yet: the getaway is where you learn the moves
+        this.sim.rules = { skip: false, staff: false, phone: false }; this.sim.canSneak = true;
         this.target = BY_DESK;
         if (!this.phoneItem.shown) this.toOffice();
-      },
-      update() { // a chase can interrupt the walk upstairs, so start it again afterwards
-        if (!this.phoneItem.shown && this.vp.mode === 'roam') this.toOffice();
       } },
     getaway: { goal: 'Get out of there!', hint: 'Stay on your feet',
       update(dt) {
@@ -162,7 +159,7 @@ export class Monday {
       { who: 'Dr. Cat', text: 'The bell has rung. And yet here you are. Standing. Recreationally.' },
       { who: 'You', text: 'I was literally just getting my sched-' },
       { who: 'Dr. Cat', text: 'Is that a PHONE in your pocket? Mine now. It will live on my desk. Upstairs. With the others.' },
-      { who: 'Dr. Cat', text: 'Get to class. If I catch you in my hallway, or anywhere near my office, you are EXPELLED.' },
+      { who: 'Dr. Cat', text: 'Get to class. If I ever catch you with this phone again, you are EXPELLED.' },
     ], () => { s.phone.has = s.phone.open = s.phone.camera = false; s.emit('taken'); this.go('heist'); }, this.vp);
   }
   toOffice() {
@@ -176,8 +173,8 @@ export class Monday {
   }
   grabPhone() {
     const s = this.sim;
+    s.rules = { skip: true, staff: true, phone: true };
     s.phone.has = true; s.minutes = Math.max(s.minutes, 500);
-    if (s.chase) s.endChase();
     // One teacher walks in on you; two more are waiting in the rooms either side
     this.pack = s.staff.filter(q => q.type !== 'vp').sort((a, b) => b.floor - a.floor).slice(0, 3);
     SPOTS.pack.forEach(({ x, z }, i) => { const q = this.pack[i]; q.warp(x, z, 1); q.stun = 0; q.fall = null; q.mode = 'stand'; });
@@ -187,16 +184,10 @@ export class Monday {
     s.startChase(3, [this.pack[0]], 'Stealing your phone back', true);
     this.pack[0].shout('What are you doing in HERE?!');
   }
+  // Caught with the phone: it goes back on the desk, and you go back to the bell. The tutorial stays done
   caught() {
-    const s = this.sim, p = s.player;
-    if (['getaway', 'escape'].includes(this.id) || roomAt(p.floor, p.pos.x, p.pos.z)?.staffOnly) return this.again();
-    p.warp(SPOTS.services.x, SPOTS.services.z, 0, SPOTS.services.yaw);
-    s.emit('toast', 'Caught! Marched back to Student Services');
-  }
-  // Caught at the desk or with the phone: it goes back on the desk, and you go back to the bell. The tutorial stays done
-  again() {
     const s = this.sim, { x, z, yaw } = SPOTS.services; this.busted++;
-    if (s.phone.has) { s.phone.has = s.phone.open = s.phone.camera = false; this.phoneItem.shown = true; }
+    s.phone.has = s.phone.open = s.phone.camera = false; this.phoneItem.shown = true;
     s.lesson = null; s.known = { 1: false, 2: false, 3: false }; s.cool = { 1: 0, 2: 0, 3: 0 }; this.lessonsDone = 0; this.gap = 0;
     for (const q of s.staff) { q.mode = 'roam'; q.alert = 0; q.stop(); }
     s.minutes = 480; s.health = s.maxHealth; s.player.warp(x, z, 0, yaw); this.go('heist');

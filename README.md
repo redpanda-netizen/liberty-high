@@ -14,7 +14,7 @@ You need [Node](https://nodejs.org) 22 or newer. Run `npm install` once first.
 
 ## The week
 
-- Monday: tutorial and Chapter One. Meet Arjun, return Mr. Yoder's lens cap, schedule classes, steal your phone back.
+- Monday: tutorial and Chapter One. Meet Arjun, return Mr. Yoder's lens cap, schedule classes, steal your phone back. Nobody chases you until you take it; the getaway then teaches the juke, hit-stick and spin.
 - Tuesday to Thursday: three classes (the languages are English, French and German), study hall, lunch, and one piece of evidence a day. The Janitor, Super Buff and Gorlock each guard one.
 - Friday: take the intercom key, survive a level 5 chase, tell the whole school.
 

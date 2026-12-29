@@ -147,6 +147,13 @@ function monday(seed) {
   }
   return { t: tick * DT, times, s, m };
 }
+if (['all', 'caught'].includes(part)) { // Monday: nobody chases you until the phone is in your hand, because you do not know any moves yet
+  const s = make(9), m = new Monday(s), o = SPOTS.byDesk, t = s.staff[0], p = s.player; m.vp = s.add({ type: 'vp', staff: true, mode: 'roam', name: 'VP', ...SPOTS.vpStart, f: 1 }); m.bell = true; m.phoneItem.shown = true; m.go('heist');
+  let noticed = 0; const stare = (x, z, f) => { p.warp(x, z, f, 0); for (let i = 0; i < 30 * 12; i++) { t.warp(x, z + 2, f); t.yaw = 0; t.mode = 'stand'; s.step(DT, idle); noticed = Math.max(noticed, s.notice); } };
+  stare(X, Z, 0); stare(o.x, o.z, 1);
+  ok(m.id === 'heist' && !s.chase && !noticed && !s.log.some(e => e[0] === 'chase'), 'on Monday staff leave you alone in the halls and in the office');
+  m.grabPhone(); ok(s.chase?.level === 3 && s.rules.staff && s.rules.skip, 'taking the phone starts the chase');
+}
 if (['all', 'caught'].includes(part)) { // Caught stealing the phone: back to the bell, phone back on the desk
   for (const where of ['getaway', 'escape']) {
     const s = make(8), m = new Monday(s), o = SPOTS.byDesk; m.vp = s.add({ type: 'vp', staff: true, mode: 'roam', name: 'VP', ...SPOTS.vpStart, f: 1 }); m.schedule = { 1: 'Art' }; m.bell = true; m.phoneItem.shown = false; s.player.warp(o.x, o.z, 1, 0); m.grabPhone(); if (where === 'escape') m.go('escape'); s.caught();
