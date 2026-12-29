@@ -20,7 +20,7 @@ You need [Node](https://nodejs.org) 22 or newer. Run `npm install` once first.
 
 "Pick a day" on the title screen jumps to any day without touching your save.
 
-There is no money. Mo lends one piece of gear a day (three on Friday), food is free, and getting caught costs a ten-minute lecture. You cannot be late: when the bell rings the clock stops until you sit down in class. Get caught with the evidence (or your phone, on Monday) and you lose it and go back to the end of your last class (on Monday, to the bell). Side quests are switched off: set `SIDE_QUESTS` in `src/campus.js` to bring them back.
+There is no money. Nick lends one piece of gear a day (three on Friday), food is free, and getting caught costs a ten-minute lecture. You cannot be late: when the bell rings the clock stops until you sit down in class. Get caught with the evidence (or your phone, on Monday) and you lose it and go back to the end of your last class (on Monday, to the bell). Side quests are switched off: set `SIDE_QUESTS` in `src/campus.js` to bring them back.
 
 ## Controls
 
@@ -41,7 +41,7 @@ WASD move, mouse look, Shift sprint, C crouch, Space talk, E (one press) for doo
 - `src/photo.js`: the camera, the 24 `MOMENTS`, how stars are given, and Mr. Yoder's `REWARDS`.
 - `src/story.js`: Monday, step by step, with all the dialogue.
 - `src/days.js`: Tuesday to Friday. The daily schedule, each day's evidence, and the finale.
-- `src/campus.js`: what every day shares. Arjun, the coffee shop, Mo's gear (`GOODS`), lunch, phone contacts, side quests, free roam.
+- `src/campus.js`: what every day shares. Arjun, the coffee shop, Nick's gear (`GOODS`), lunch, phone contacts, side quests, free roam.
 - `src/minigames.js`: the classes and the coffee shift.
 - `src/sim.js`: rules, notice bar, chases, moves. `LEVELS` sets who turns up at each wanted level and how often. `ESCAPE_TIME` is how long you must stay out of sight (15 s).
 - `src/staff.js`: how staff roam, see, chase and attack. `TYPES` has their speeds and health.

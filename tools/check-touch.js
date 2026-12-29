@@ -14,7 +14,7 @@ for (const f of files) for (const m of read(f).matchAll(/'((?:[^'\\\n]|\\.)*)'|`
   named++; if (KEYS.test(inTouch(s))) left.push(`${f}: ${inTouch(s)}`);
 }
 ok(named > 15 && !left.length, `${named} texts name a key, and each has a touch version ${left.join(' | ')}`);
-ok(buttonFor('Press E to open') === 'Open' && buttonFor('Locked. Mo might have a key') === null, 'doors make a button, locked ones only a message');
+ok(buttonFor('Press E to open') === 'Open' && buttonFor('Locked. Nick might have a key') === null, 'doors make a button, locked ones only a message');
 
 ok(steer(3, 3) === null, 'a resting thumb does nothing');
 const go = (dx, dy) => { const keys = {}, p = new Player({ resolve() { }, ground: () => 0 }, { x: 0, z: 0, f: 0, yaw: 0 }); hold(keys, steer(dx, dy)); for (let i = 0; i < 30; i++) p.update(1 / 30, keys, false); return { x: p.pos.x, z: p.pos.z, far: Math.hypot(p.pos.x, p.pos.z), keys }; };

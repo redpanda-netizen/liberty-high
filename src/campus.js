@@ -19,7 +19,7 @@ export function classSpot(id) {
   const { rect: [x0, z0, x1, z1], board } = ROOMS.find(r => r.id === id), u = (x1 - x0) / 2, v = (z1 - z0) / 2, a = turned(id);
   return board === 'w' ? inRoom(id, 0.9, v, { yaw: a - Math.PI / 2, front: inRoom(id, 3, v) }) : inRoom(id, u, 0.95, { yaw: a + Math.PI, front: inRoom(id, u, 3) });
 }
-// Mo lends these out. gear is yours to keep for the week
+// Nick lends these out. gear is yours to keep for the week
 export const GOODS = [
   { id: 'disguise', name: 'Teacher disguise', about: 'Staff barely notice you. Running ruins it.' },
   { id: 'pass', name: 'Forged hall pass', about: 'Convinces one chaser. Not the Resource Officer.' },
@@ -28,17 +28,17 @@ export const GOODS = [
   { id: 'socks', gear: true, name: 'Sneaky socks', about: 'The notice bar fills slower.' },
   { id: 'gloves', gear: true, name: 'Boxing gloves', about: 'Punches hit much harder.' },
 ];
-export const PLACES = { nell: SPOTS.toNell, mo: SPOTS.toMo, doris: SPOTS.toDoris, yoder: classSpot('photo').front, arjun: SPOTS.toArjun, door: SPOTS.door };
+export const PLACES = { paxton: SPOTS.toPaxton, nick: SPOTS.toNick, doris: SPOTS.toDoris, yoder: classSpot('photo').front, arjun: SPOTS.toArjun, door: SPOTS.door };
 const BATHROOMS = [['divA', 'boys1'], ['divB', 'boys2']].map(([q, id]) => { const { rect: [, z0, x1] } = ROOMS.find(r => r.id === id); return { q, ...inRoom(id, 3.3, 4.9), x1, z0 }; });
 export const pt = ({ f, x, z }) => [f, x, z];
 const RENAMED = { Spanish: 'English', Japanese: 'German' }; // classes in older saves
 
 export class Campus {
-  contacts = SIDE_QUESTS ? ['Arjun', 'Mo', 'Zoe', 'Beto'] : ['Arjun', 'Mo'];
+  contacts = SIDE_QUESTS ? ['Arjun', 'Nick', 'Zoe', 'Beto'] : ['Arjun', 'Nick'];
   constructor(sim, save) {
     this.sim = sim; sim.story = this; this.schedule = save?.schedule && Object.keys(save.schedule).length ? Object.fromEntries(Object.entries(save.schedule).map(([k, v]) => [k, RENAMED[v] || v])) : { 1: 'English', 2: 'Art', 3: 'Science' };
-    this.shifts = 0; // worked for Nell today
-    this.favours = 1; // things Mo will lend you today
+    this.shifts = 0; // worked for Paxton today
+    this.favours = 1; // things Nick will lend you today
     sim.known = { 1: true, 2: true, 3: true }; sim.cap = 5; this.hits = 0;
   }
   cast(teachers) {
@@ -46,8 +46,8 @@ export class Campus {
     addTeachers(s, teachers || [['average', 0], ['karen', 0], ['average', 0], ['average', 1], ['karen', 1], ['average', 1]]);
     addRollers(s);
     this.arjun = s.add({ name: 'Arjun', look: ARJUN, ...SPOTS.arjun, talk: () => this.talkArjun() });
-    this.nell = s.add({ name: 'Nell', look: { shirt: 0x2f6a4a, pants: 0x3a3a3a, hair: 0xb05020, style: 'bob', skin: 0xf6d0b0 }, ...SPOTS.nell, yaw: Math.PI, talk: () => this.talkNell() });
-    this.mo = s.add({ name: 'Mo', look: { shirt: 0x2a2a3a, pants: 0x5a5a6a, hair: 0x222228, style: 'short', skin: 0x8a5a3a, cap: 0xd8344a, glasses: true }, ...SPOTS.mo, yaw: Math.PI * 0.8, talk: () => this.shop() });
+    this.paxton = s.add({ name: 'Paxton', look: { shirt: 0x2f6a4a, pants: 0x3a3a3a, hair: 0xb05020, style: 'bob', skin: 0xf6d0b0 }, ...SPOTS.paxton, yaw: Math.PI, talk: () => this.talkPaxton() });
+    this.nick = s.add({ name: 'Nick', look: { shirt: 0x2a2a3a, pants: 0x5a5a6a, hair: 0x222228, style: 'short', skin: 0x8a5a3a, cap: 0xd8344a, glasses: true }, ...SPOTS.nick, yaw: Math.PI * 0.8, talk: () => this.shop() });
     this.doris = s.add({ name: 'Doris', look: { shirt: 0xf8f8f8, pants: 0x8ab0d8, hair: 0xc8c8d0, style: 'bob', skin: 0xf2c09a }, ...SPOTS.doris, yaw: Math.PI, talk: () => this.talkDoris() });
     Object.entries(CLASSES).forEach(([name, c], i) => {
       if (name !== 'Photography' && !Object.values(this.schedule).includes(name)) return;
@@ -67,16 +67,16 @@ export class Campus {
 
   // ---- People ----
   talkArjun() { this.sim.say([{ who: 'Arjun', text: this.sim.nav.pick(['I am not here. I am in Biology. If anyone asks.', 'If you hide in a trash bin, check for a kid first. Trust me.', 'Karen yells, more teachers come. Take Karen out first.']) }], null, this.arjun); }
-  talkNell() {
-    if (!this.coffeeOpen()) return this.sim.say([{ who: 'Nell', text: 'We hire students in Study Hall and after Block 3. Come back then.' }], null, this.nell);
+  talkPaxton() {
+    if (!this.coffeeOpen()) return this.sim.say([{ who: 'Paxton', text: 'We hire students in Study Hall and after Block 3. Come back then.' }], null, this.paxton);
     const again = this.shifts > 0; let work = false;
-    this.sim.say([{ who: 'Nell', text: again ? 'You already did your shift today, and I owe you one. Another? Only if you want to.' : 'Want a shift? Read the order, press the right keys, do not make eye contact.', choices: [again ? 'Another shift' : 'Work a shift', 'Not now'], pick: (_, i) => { work = i === 0; } }],
-      () => { if (work) this.sim.play(new Coffee(this.sim), g => { this.shifts++; this.shiftDone(g); }); }, this.nell);
+    this.sim.say([{ who: 'Paxton', text: again ? 'You already did your shift today, and I owe you one. Another? Only if you want to.' : 'Want a shift? Read the order, press the right keys, do not make eye contact.', choices: [again ? 'Another shift' : 'Work a shift', 'Not now'], pick: (_, i) => { work = i === 0; } }],
+      () => { if (work) this.sim.play(new Coffee(this.sim), g => { this.shifts++; this.shiftDone(g); }); }, this.paxton);
   }
   // After a shift she always has something to say
   shiftDone(g) {
     const s = this.sim, good = g.score >= 0.6;
-    s.say([{ who: 'Nell', text: good ? 'Good work. Take an energy drink for the road.' : 'Well. Nobody was scalded. Thanks for trying.' }], () => { if (good) { s.bag.drink++; s.emit('use', 'drink'); s.emit('toast', 'You got an energy drink'); } }, this.nell);
+    s.say([{ who: 'Paxton', text: good ? 'Good work. Take an energy drink for the road.' : 'Well. Nobody was scalded. Thanks for trying.' }], () => { if (good) { s.bag.drink++; s.emit('use', 'drink'); s.emit('toast', 'You got an energy drink'); } }, this.paxton);
   }
   coffeeOpen() { return true; }
   talkDoris() {
@@ -96,7 +96,7 @@ export class Campus {
     s.say([{ who: who.name, text: `"${best.caption}." Oh, that is ART.` }, { who: who.name, text: nextReward(s) }], () => { s.photos = []; }, who);
   }
 
-  // ---- Mo lends things out, a set number a day ----
+  // ---- Nick lends things out, a set number a day ----
   goods() {
     const s = this.sim, list = GOODS.filter(g => !(g.gear && s.gear.has(g.id))).map(g => ({ ...g, take: () => { if (g.gear) s.gear.add(g.id); else s.bag[g.id]++; } }));
     if (SIDE_QUESTS && s.quests.dividers === 'on') list.unshift({ name: 'Urinal dividers', free: true, about: 'For both boys bathrooms. A gift to humanity.', take: () => { s.bag.dividers = 2; s.quests.dividers = 'got'; s.emit('toast', `Install them in the boys bathrooms: ${WORDS.bathrooms}, first and second floor`, 6); } });
@@ -104,26 +104,26 @@ export class Campus {
   }
   shop(page = 0, hello = 'Welcome to the Student Club. There is no club. What do you need?') {
     const s = this.sim, all = this.goods().filter(g => g.free || this.favours > 0), list = all.slice(page * 4, page * 4 + 4), more = all.length > 4;
-    if (!all.length) return s.say([{ who: 'Mo', text: 'You have had your lot for today. I am a club, not a warehouse. Come back tomorrow.' }], null, this.mo);
+    if (!all.length) return s.say([{ who: 'Nick', text: 'You have had your lot for today. I am a club, not a warehouse. Come back tomorrow.' }], null, this.nick);
     let next = null;
-    s.say([{ who: 'Mo', text: hello, choices: [...list.map(g => g.name), ...(more ? ['More'] : []), 'Leave'], about: list.map(g => g.about), pick: (_, i) => {
+    s.say([{ who: 'Nick', text: hello, choices: [...list.map(g => g.name), ...(more ? ['More'] : []), 'Leave'], about: list.map(g => g.about), pick: (_, i) => {
       const g = list[i];
       if (!g) { if (more && i === list.length) next = () => this.shop((page + 1) % Math.ceil(all.length / 4), 'I have other things. Do not ask where from.'); return; }
       if (!g.free) this.favours--;
       g.take(); s.emit('use', g.id);
-      const left = this.favours; next = () => { if (left > 0) this.shop(0, `${g.name}. ${g.about} You can take ${left} more.`); else s.say([{ who: 'Mo', text: `${g.name}. ${g.about} You did not get it from me.` }], null, this.mo); };
-    } }], () => next?.(), this.mo);
+      const left = this.favours; next = () => { if (left > 0) this.shop(0, `${g.name}. ${g.about} You can take ${left} more.`); else s.say([{ who: 'Nick', text: `${g.name}. ${g.about} You did not get it from me.` }], null, this.nick); };
+    } }], () => next?.(), this.nick);
   }
 
   // ---- Phone contacts: tips and side quests ----
   call(i) {
     const s = this.sim, q = s.quests, name = this.contacts[i], reply = t => s.text(name, t);
     if (name === 'Arjun') reply(this.tip?.() || 'lie low. drink water. buy socks');
-    if (name === 'Mo') reply(this.favours > 0 ? WORDS.mo + '. shoes, socks, gloves, disguises, hall passes. borrow something' : 'you had your lot today. tomorrow');
+    if (name === 'Nick') reply(this.favours > 0 ? WORDS.nick + '. shoes, socks, gloves, disguises, hall passes. borrow something' : 'you had your lot today. tomorrow');
     if (name === 'Zoe') { q.photo ||= 'on'; reply(q.photo === 'done' ? 'that photo is my lock screen now' : 'I need a photo of a teacher ON THE FLOOR. phone out, left click'); }
     if (name === 'Beto') {
       q.dividers ||= 'on';
-      reply({ on: 'the boys bathrooms have NO DIVIDERS. mo has some. put them in and the janitor will love you forever', got: 'you got them?? one set in the first floor boys room, one upstairs. ' + WORDS.bathrooms, done: 'I went in there and wept. the janitor says you are good now' }[q.dividers]);
+      reply({ on: 'the boys bathrooms have NO DIVIDERS. nick has some. put them in and the janitor will love you forever', got: 'you got them?? one set in the first floor boys room, one upstairs. ' + WORDS.bathrooms, done: 'I went in there and wept. the janitor says you are good now' }[q.dividers]);
     }
     s.phone.unread = 0;
   }
@@ -152,7 +152,7 @@ export class Campus {
     const q = SIDE_QUESTS ? this.sim.quests : {}, out = [];
     if (this.bet) out.push(`Carrot contest: ${this.hits} of 5`);
     if (q.photo === 'on') out.push('Zoe: photo of a teacher on the floor');
-    if (q.dividers === 'on') out.push('Beto: get dividers from Mo');
+    if (q.dividers === 'on') out.push('Beto: get dividers from Nick');
     if (q.dividers === 'got') out.push('Beto: install dividers in the boys bathrooms');
     return out;
   }

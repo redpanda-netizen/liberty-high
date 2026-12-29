@@ -117,7 +117,7 @@ export class Typing extends Game {
 const MENU = [['Small', 'Medium', 'Large'], ['latte', 'mocha', 'tea'], ['oat milk', 'cinnamon', 'whipped cream']];
 const PEOPLE = ['A tired teacher', 'A kid with six backpacks', 'Karen', 'Somebody\'s dad', 'A student on their fourth coffee', 'Super Buff (it is decaf)'];
 export class Coffee extends Game {
-  constructor(sim) { super(sim, 'Coffee shop shift', 'Nell'); this.total = 5; this.i = -1; this.line = shuffle(PEOPLE, this.r); this.next(); }
+  constructor(sim) { super(sim, 'Coffee shop shift', 'Paxton'); this.total = 5; this.i = -1; this.line = shuffle(PEOPLE, this.r); this.next(); }
   next() {
     if (++this.i >= 5) return this.end(this.points >= 4 ? 'Shift over. Nobody cried. That is a record.' : 'Shift over. We do not talk about this.');
     this.order = MENU.map(o => Math.floor(this.r() * 3)); this.at = 0; this.time = this.max = 11 - this.i; this.flash = null;

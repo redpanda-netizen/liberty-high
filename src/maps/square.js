@@ -103,7 +103,7 @@ export const spots = ({ inRoom }) => {
   return {
     spawn: at(0, 0, 41.5, { yaw: 0 }), practice: at(0, -30.5, 16, { yaw: 0 }),
     services: at(0, -24.5, 36, { yaw: 0 }), pham: at(0, -24.5, 39.1, { yaw: 0 }), toPham: at(0, -24.5, 36.9),
-    nell: inRoom('coffee', 7, 1.65), toNell: inRoom('coffee', 7, 3.8), mo: inRoom('club', 8, 3), toMo: inRoom('club', 9, 4.6), doris: inRoom('cafeteria', 5.5, 1), toDoris: inRoom('cafeteria', 5.5, 3.2),
+    paxton: inRoom('coffee', 7, 1.65), toPaxton: inRoom('coffee', 7, 3.8), nick: inRoom('club', 8, 3), toNick: inRoom('club', 9, 4.6), doris: inRoom('cafeteria', 5.5, 1), toDoris: inRoom('cafeteria', 5.5, 3.2),
     arjun: at(0, 0, 12.6, { yaw: 0 }), toArjun: at(0, 0, 11.1), door: at(0, 0, 43.2), arjunExit: at(0, 2.6, 40.5),
     machines: inRoom('cafeteria', 9.3, 18.3, { yaw: Math.PI / 2 }), cap: inRoom('cafeteria', 8.1, 19.8, { y: 0.78 }), halfway: at(0, 26.5, 12), turnAt: 27, front: inRoom('photo', 5.5, 3.3), yoder: inRoom('photo', 5.5, 1), yoderYaw: Math.PI, seat: inRoom('photo', 5, 6.4),
     desk: inRoom('vp', 8, 3.5, { y: 0.85 }), byDesk, vpOffice: [byDesk, inRoom('vp', 12, 6)], vpStart: at(0, -14, 30.5, { yaw: Math.PI / 2 }), vpUp: at(1, 10, NORTH),
@@ -119,7 +119,7 @@ export const spots = ({ inRoom }) => {
 // Directions, in this school's words
 export const WORDS = {
   meet: 'courtyard', practice: 'west hall',
-  roam: 'Coffee shop first floor north, Mo second floor west, Doris in the cafeteria. M: map, F: camera', mo: 'student club, 2nd floor, west hall', bathrooms: 'west hall',
+  roam: 'Coffee shop first floor north, Nick second floor west, Doris in the cafeteria. M: map, F: camera', nick: 'student club, 2nd floor, west hall', bathrooms: 'west hall',
   coffee: 'North hall, first floor', closet: 'North hall, next to the coffee shop', club: 'Student Club, second floor west', records: 'Second floor, north hall', lounge: 'Second floor, north hall', run: 'Down any stairs, across the courtyard, south hall',
   machines: 'cafeteria, east hall', walk: 'Cut through the courtyard. The west hall is on the far side', services: 'West end of the south hall',
 };

@@ -60,15 +60,15 @@ function items() {
     const s = ring(12); s.bag.disguise = 1; s.step(DT, press('Digit6')); run(s, 1, () => !s.disguised, { keys: { KeyW: true, ShiftLeft: true }, pressed: new Set() }); ok(!s.disguised && s.bag.disguise === 0, 'running ruins the disguise'); }
   { const s = make(13), m = new FreeRoam(s, 0, SPAWN.full); const t = s.staff[0]; s.player.warp(X, Z, 0, Math.PI); t.warp(X, Z + 4, 0); t.knock('trip', 9); s.step(DT, press('KeyF')); run(s, 0.4); s.player.pitch = -0.25; s.step(DT, press('Click')); ok(/grout/.test(s.photos[0]?.caption), `candid photo: "${s.photos[0]?.caption}"`);
     m.showPhotos(m.yoder); while (s.dialog) s.advance(); ok(!s.photos.length, 'Mr. Yoder takes it for his collection');
-    ok(m.contacts.join() === 'Arjun,Mo' && !m.notes.length && !m.bet && !s.spots.some(q => q.q) && !m.goods().some(g => /divider/.test(g.name)), 'side quests are switched off: no Zoe, Beto, contests or dividers'); }
-  { // Nell: a shift counts whenever you work it, she always says something after it, and she does not start over as if nothing happened
+    ok(m.contacts.join() === 'Arjun,Nick' && !m.notes.length && !m.bet && !s.spots.some(q => q.q) && !m.goods().some(g => /divider/.test(g.name)), 'side quests are switched off: no Zoe, Beto, contests or dividers'); }
+  { // Paxton: a shift counts whenever you work it, she always says something after it, and she does not start over as if nothing happened
     const day = () => { const s = make(31), m = new SchoolDay(s, { day: 2, hero: 'girl', fitness: 0, schedule: {} }); s.minutes = 600; m.done = { 1: true, 2: true, 3: true }; m.i = 2; m.coffeeOpen = () => true; return [s, m]; };
     const talk = (s, pick = 0) => { let said = ''; while (s.dialog) { const l = s.dialog.lines[s.dialog.i]; said += l.text + ' '; s.advance(l.choices ? pick : undefined); } return said; };
-    const shift = (s, m, good = true) => { m.talkNell(); talk(s); for (let t = 0; s.game && t < 200; t += DT) { const k = good && s.game.good(); s.step(DT, k ? press(k) : idle); } return talk(s); };
+    const shift = (s, m, good = true) => { m.talkPaxton(); talk(s); for (let t = 0; s.game && t < 200; t += DT) { const k = good && s.game.good(); s.step(DT, k ? press(k) : idle); } return talk(s); };
     const shut = m => !!m.door('janitor').locked;
-    { const [s, m] = day(); m.go('shift'); const after = shift(s, m); ok(!shut(m) && m.step === 'search' && /closet/.test(after), 'Nell hands over the key after a shift'); m.talkNell(); const again = talk(s, 1); ok(!/^Want a shift/.test(again) && m.step === 'search', `and knows you already worked: "${again.trim()}"`); }
-    { const [s, m] = day(); const after = shift(s, m); ok(after && shut(m) && m.step === 'meet', 'a shift before meeting Arjun: she thanks you'); m.talkArjun(); talk(s); ok(!/Work a shift/.test(m.goal) && !m.waiting, `and it still counts: "${m.goal}"`); m.talkNell(); talk(s); ok(!s.game && !shut(m) && m.step === 'search', 'so she gives you the key without a second one'); }
-    { const [s, m] = day(); ok(shift(s, m, false), 'a bad shift gets an answer too'); m.talkArjun(); talk(s); m.talkNell(); talk(s); ok(!shut(m), 'and still earns the key'); }
+    { const [s, m] = day(); m.go('shift'); const after = shift(s, m); ok(!shut(m) && m.step === 'search' && /closet/.test(after), 'Paxton hands over the key after a shift'); m.talkPaxton(); const again = talk(s, 1); ok(!/^Want a shift/.test(again) && m.step === 'search', `and knows you already worked: "${again.trim()}"`); }
+    { const [s, m] = day(); const after = shift(s, m); ok(after && shut(m) && m.step === 'meet', 'a shift before meeting Arjun: she thanks you'); m.talkArjun(); talk(s); ok(!/Work a shift/.test(m.goal) && !m.waiting, `and it still counts: "${m.goal}"`); m.talkPaxton(); talk(s); ok(!s.game && !shut(m) && m.step === 'search', 'so she gives you the key without a second one'); }
+    { const [s, m] = day(); ok(shift(s, m, false), 'a bad shift gets an answer too'); m.talkArjun(); talk(s); m.talkPaxton(); talk(s); ok(!shut(m), 'and still earns the key'); }
   }
   for (const [name, c] of [...Object.entries(CLASSES), ['Coffee shop', { make: s => new Coffee(s) }]]) {
     const play = good => { const s = make(20); let g = null; s.play(c.make(s, name), q => { g = q; }); let t = 0; for (; t < 200 && !g; t += DT) { const k = good && s.game.good(); s.step(DT, k ? press(k) : idle); } return [g, t]; };
@@ -94,7 +94,7 @@ function play(day, seed) {
       if (tick % 6 === 0) { const c = s.dialog.lines[s.dialog.i].choices; if (!c) pressed.add('Space'); else { let k = c.findIndex(q => /key|Work a shift/.test(q)); if (k < 0 && (day === 4 || day === 5) && !s.bag.disguise) k = c.findIndex(q => /disguise/i.test(q)); if (k < 0) k = c.length - 1; if (k === c.length - 1 || /disguise/i.test(c[k])) shopped = true; pressed.add('Digit' + (k + 1)); } }
       s.step(DT, { keys, pressed }); continue;
     }
-    if (day >= 4 && !shopped && m.step === (day === 5 ? 'meet' : 'search') && !s.chase) goal = PLACES.mo;
+    if (day >= 4 && !shopped && m.step === (day === 5 ? 'meet' : 'search') && !s.chase) goal = PLACES.nick;
     const threat = foes.filter(q => q.stun <= 0 && q.dist(p) < 3.4).sort((a, b) => a.dist(p) - b.dist(p))[0];
     if (threat) for (const n of [3, 1, 2]) if (s.cool[n] <= 0 && !(n === 2 && threat.type === 'buff')) { pressed.add('Digit' + n); break; }
     if (s.health < 45 && s.bag.drink) pressed.add('Digit4');

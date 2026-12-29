@@ -19,29 +19,29 @@ const HUNT = {
   2: {
     meet: { goal: `Find Arjun in the ${WORDS.meet}`, hint: 'Arjun has news', target: () => PLACES.arjun, talk: [
       { who: 'Arjun', text: 'OK. My cousin bought a phone off some guy. It was HER phone. The one Dr. Cat confiscated last year.' }, { who: 'You', text: 'Dr. Cat is selling them?' },
-      { who: 'Arjun', text: 'Something is in the janitor closet. Nell at the coffee shop has a key. Work a shift and ask nicely.' },
+      { who: 'Arjun', text: 'Something is in the janitor closet. Paxton at the coffee shop has a key. Work a shift and ask nicely.' },
       { who: 'Arjun', text: 'And you can fight back now. Left click. I have been practising on my pillow.' }], next: 'shift' },
-    shift: { goal: 'Work a shift at the coffee shop', hint: `${WORDS.coffee}. Then ask Nell about the key`, target: () => PLACES.nell, wait: d => !d.shifts && !d.coffeeOpen() && 'Nell needs help in Study Hall and after Block 3' },
+    shift: { goal: 'Work a shift at the coffee shop', hint: `${WORDS.coffee}. Then ask Paxton about the key`, target: () => PLACES.paxton, wait: d => !d.shifts && !d.coffeeOpen() && 'Paxton needs help in Study Hall and after Block 3' },
     search: { goal: 'Search the janitor closet', hint: WORDS.closet, target: () => SPOTS.toCrate, item: { kind: 'crate', name: 'the crate of phones', ...SPOTS.crate, y: 0 } },
     boss: { type: 'janitor', at: SPOTS.janitor, level: 2, why: 'You tracked mud in the closet', shout: 'Who is in MY CLOSET?' },
-    start(d) { d.lock('janitor', 'Locked. Nell at the coffee shop has a key'); d.lock('records', 'Locked. Staff records'); d.sim.text('Arjun', `${WORDS.meet}. now. big news`); },
+    start(d) { d.lock('janitor', 'Locked. Paxton at the coffee shop has a key'); d.lock('records', 'Locked. Staff records'); d.sim.text('Arjun', `${WORDS.meet}. now. big news`); },
   },
   3: {
     meet: { goal: `Find Arjun in the ${WORDS.meet}`, hint: 'Arjun knows where to look next', target: () => PLACES.arjun, talk: [
       { who: 'Arjun', text: 'The school got four thousand dollars for bathroom dividers. Have you SEEN a divider?' }, { who: 'You', text: 'I have seen things I cannot unsee.' },
-      { who: 'Arjun', text: 'The budget is in the Records Room, upstairs. Mo in the Student Club copied the key.' },
+      { who: 'Arjun', text: 'The budget is in the Records Room, upstairs. Nick in the Student Club copied the key.' },
       { who: 'Arjun', text: 'Somebody very large guards that hall. Do not try to tackle him. I tried to high-five him and I lost a week.' }], next: 'key' },
-    key: { goal: 'Get the Records Room key from Mo', hint: WORDS.club, target: () => PLACES.mo },
+    key: { goal: 'Get the Records Room key from Nick', hint: WORDS.club, target: () => PLACES.nick },
     search: { goal: 'Search the Records Room', hint: `${WORDS.records}. Staff only, so do not be seen`, target: () => SPOTS.toFile, item: { kind: 'file', name: 'the budget file', ...SPOTS.file } },
     boss: { type: 'buff', at: SPOTS.buff, level: 3, why: 'Stealing records', shout: 'PUT. THE PAPERWORK. DOWN.' },
-    start(d) { d.lock('records', 'Locked. Mo might have a key'); d.sim.text('Arjun', `found the money. or where it went. ${WORDS.meet}`); },
+    start(d) { d.lock('records', 'Locked. Nick might have a key'); d.sim.text('Arjun', `found the money. or where it went. ${WORDS.meet}`); },
     goods: d => d.step === 'key' ? [{ id: 'key', name: 'Records Room key', free: true, about: 'It is a copy of a copy. Jiggle it.', take: () => { d.unlock('records'); d.go('search'); } }] : [],
   },
   4: {
     meet: { goal: `Find Arjun in the ${WORDS.meet}`, hint: 'One piece left', target: () => PLACES.arjun, talk: [
-      { who: 'Arjun', text: 'Dr. Cat records memos. On TAPE. Like a movie villain.' }, { who: 'Arjun', text: 'The tape recorder is in the Staff Lounge. There are always teachers in there, so borrow a disguise from Mo. And walk. Teachers never run.' },
+      { who: 'Arjun', text: 'Dr. Cat records memos. On TAPE. Like a movie villain.' }, { who: 'Arjun', text: 'The tape recorder is in the Staff Lounge. There are always teachers in there, so borrow a disguise from Nick. And walk. Teachers never run.' },
       { who: 'You', text: 'Anything else?' }, { who: 'Arjun', text: 'Dr. Cat put a Gorlock on guard up there. One of the wheelchair ones. He can stand up. Do not make him stand up.' }], next: 'search' },
-    search: { goal: 'Take the tape from the Staff Lounge', hint: `${WORDS.lounge}. A disguise from Mo (key 6) helps. Walk, never run`, target: () => SPOTS.toTape, item: { kind: 'tape', name: 'the tape recorder', ...SPOTS.tape } },
+    search: { goal: 'Take the tape from the Staff Lounge', hint: `${WORDS.lounge}. A disguise from Nick (key 6) helps. Walk, never run`, target: () => SPOTS.toTape, item: { kind: 'tape', name: 'the tape recorder', ...SPOTS.tape } },
     boss: { type: 'gorlock', at: SPOTS.gorlock, burst: 'loungeB', level: 4, why: 'Stealing the tape', shout: 'GORLOCK IS ON GUARD DUTY! GORLOCK EVEN MISSED LUNCH!' },
     start(d) { d.sim.text('Arjun', `last piece. ${WORDS.meet}. also there are hoofprints??`); },
     teachers: [['average', 1, SPOTS.loungeA.map(pt)], ['karen', 1, SPOTS.loungeB.map(pt)]],
@@ -96,7 +96,7 @@ export class SchoolDay extends Campus {
     if (next?.block && !this.done[next.block] && (this.step === 'done' || this.waiting)) return next.block;
     return null;
   }
-  get plan() { const h = this.hunt[this.step]; return this.step === 'shift' && this.shifts ? { ...h, goal: 'Ask Nell for the closet key', hint: `You already worked your shift. ${WORDS.coffee}` } : h; }
+  get plan() { const h = this.hunt[this.step]; return this.step === 'shift' && this.shifts ? { ...h, goal: 'Ask Paxton for the closet key', hint: `You already worked your shift. ${WORDS.coffee}` } : h; }
   get waiting() { return this.plan?.wait?.(this) || null; }
   get onClass() { return this.lesson && !(this.track && this.step !== 'done' && !this.waiting); }
   get goal() {
@@ -128,11 +128,11 @@ export class SchoolDay extends Campus {
     if (this.step !== 'meet') return super.talkArjun();
     this.sim.say(this.hunt.meet.talk, () => this.go(this.hunt.meet.next), this.arjun);
   }
-  // Nell lends you the key after a shift, whether you worked it before or after Arjun told you why
-  talkNell() { if (this.step === 'shift' && this.shifts) this.askKey(); else super.talkNell(); }
+  // Paxton lends you the key after a shift, whether you worked it before or after Arjun told you why
+  talkPaxton() { if (this.step === 'shift' && this.shifts) this.askKey(); else super.talkPaxton(); }
   shiftDone(g) { if (this.step === 'shift') this.askKey(); else super.shiftDone(g); }
   askKey() {
-    this.sim.say([{ who: 'You', text: 'Hey, can I borrow the janitor closet key? For... mop reasons.' }, { who: 'Nell', text: 'Take it. That closet has been humming all year and nobody will tell me why.' }], () => { this.unlock('janitor'); this.go('search'); this.sim.emit('use', 'key'); this.sim.emit('toast', 'You got the janitor closet key', 4); }, this.nell);
+    this.sim.say([{ who: 'You', text: 'Hey, can I borrow the janitor closet key? For... mop reasons.' }, { who: 'Paxton', text: 'Take it. That closet has been humming all year and nobody will tell me why.' }], () => { this.unlock('janitor'); this.go('search'); this.sim.emit('use', 'key'); this.sim.emit('toast', 'You got the janitor closet key', 4); }, this.paxton);
   }
   goods() { return [...(this.hunt.goods?.(this) || []), ...super.goods()]; }
   talkTeacher(name, who) {
@@ -178,10 +178,10 @@ export class Finale extends Campus {
     this.key = { kind: 'key', name: 'the intercom key', ...SPOTS.desk, shown: false, take: () => this.grab() }; sim.items.push(this.key);
     sim.spots.push({ ...SPOTS.mic, text: 'Press E to tell the whole school', shown: false, use: () => this.broadcast() }); this.mic = sim.spots.at(-1);
     this.door('entrance').locked = 'Not today. Today you finish this';
-    sim.text('Arjun', `today is the day. mo says take three things, then meet me in the ${WORDS.meet}`);
+    sim.text('Arjun', `today is the day. nick says take three things, then meet me in the ${WORDS.meet}`);
   }
   steps = {
-    meet: [`Meet Arjun in the ${WORDS.meet}`, 'Mo will lend you three things today: a disguise, a hall pass, drinks', PLACES.arjun],
+    meet: [`Meet Arjun in the ${WORDS.meet}`, 'Nick will lend you three things today: a disguise, a hall pass, drinks', PLACES.arjun],
     office: ["Take the intercom key from Dr. Cat's office", `Dr. Cat is on her way down to the ${WORDS.meet}. Class is in session, so stay out of sight`, SPOTS.byDesk],
     run: ['Get to the main office intercom', `${WORDS.run}, then the intercom. Bring everything you have`, SPOTS.toMic],
     end: ['Tell everyone', '', null],
