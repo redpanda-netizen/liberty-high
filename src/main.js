@@ -10,7 +10,7 @@ import { createView, Model, HEROES, makeItem, blocks, forearm, makeCarrot } from
 import { MOMENTS, FRAME, frameWidth, halfAngle, finder, zoom, found, maxZoom } from './photo.js';
 import { drawPlan } from './plan.js';
 import { PANELS, ENDING } from './intro.js';
-import { createCredits } from './credits.js';
+import { createCredits, SHOTS } from './credits.js';
 import { SPAWN, FRAMES, MAPS, MAP, MAP_KEY, SCHOOL, CLASSIC, CAMERA, WORDS, roomAt } from './layout.js';
 import { inZone } from './world.js';
 import { createTouch, inTouch, buttonFor } from './touch.js';
@@ -165,7 +165,9 @@ function credits(then) {
 }
 function rollCredits() {
   const now = film3d.show((performance.now() - film3d.from) / 1000); if (!now) return endCredits();
-  if (now.i !== film3d.shot) { film3d.shot = now.i; const { s } = now; one('credits', 'div').innerHTML = `<i></i><p class="${s.right ? 'right' : ''}" style="--tint:${s.tint};--time:${(s.bars || 2) * 2.5}s"><span>${esc(s.small)}</span><b>${esc(s.big)}</b></p>`; }
+  const { s, i, left } = now, div = one('credits', 'div'), sweep = (c, way) => `<i class="${c} ${way}" style="--tint:${s.tint}"></i>`;
+  if (i !== film3d.shot) { film3d.shot = i; film3d.leaving = false; div.innerHTML = `<p class="${s.right ? 'right' : ''}" style="--tint:${s.tint};--time:${(s.bars || 2) * 2.5}s"><span>${esc(s.small)}</span><b>${esc(s.big)}</b></p>${sweep(s.cut, 'in')}`; }
+  const next = SHOTS[i + 1]; if (next && left < 0.24 && !film3d.leaving) { film3d.leaving = true; div.insertAdjacentHTML('beforeend', sweep(next.cut, 'out')); }
 }
 function endCredits() { const { end, then } = film3d; end(); film3d = null; audio.music(null); then(); }
 function pause() {

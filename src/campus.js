@@ -6,8 +6,8 @@ import { VP_LOOK, YODER } from './story.js';
 import { reward, nextReward } from './photo.js';
 
 export const ARJUN = { shirt: 0x2fc0a0, pants: 0x3a4a7a, hair: 0x2a1a14, style: 'spiky', skin: 0xb87a4a, backpack: 0xff9d4d };
-export const PAXTON = { shirt: 0x2f6a4a, pants: 0x3a3a3a, hair: 0x5c3a20, style: 'bob', skin: 0xf6d0b0 };
-export const NICK = { shirt: 0x2a2a3a, pants: 0x5a5a6a, hair: 0x141418, style: 'short', skin: 0xf6d0b0, glasses: true };
+export const PAXTON = { shirt: 0x2f6a4a, pants: 0x3a3a3a, hair: 0x5c3a20, style: 'short', skin: 0xf6d0b0 };
+export const NICK = { shirt: 0x2a2a3a, pants: 0x5a5a6a, hair: 0x141418, style: 'short', skin: 0xf6d0b0 };
 export const SIDE_QUESTS = false; // Zoe's photo, Beto's dividers and Arjun's carrot contest: switched off for now
 const LECTURE = 10; // where you end up after being caught, and the minutes it costs
 const TEACHER_LOOKS = [
